@@ -54,15 +54,28 @@ sequence is the tutorial.
 
 Gate on the objective, grade on PUE (ADR-0003).
 
+Air-cooled levels (L1-L4):
+
 | Stars | PUE | Label |
 |---|---|---|
 | 1 | <= 1.60 | Legacy facility |
-| 2 | <= 1.35 | Modern enterprise |
-| 3 | <= 1.15 | Hyperscaler-tier |
+| 2 | <= 1.40 | Typical enterprise |
+| 3 | <= 1.25 | Well-run chilled water |
 
-Industry average is 1.52; Google's best site is 1.04. Graded at thermal
-equilibrium, not continuously. Stars communicate quality, PUE communicates the
-domain, and a labelled scale reconciles the fact that lower PUE is better.
+Liquid-cooled levels (density cliff onward):
+
+| Stars | PUE | Label |
+|---|---|---|
+| 3 | <= 1.10 | Hyperscaler-tier |
+
+Industry average is 1.52. Chilled-water systems are typically cited at 1.2-1.4,
+so 1.25 is the realistic ceiling for an air-cooled hall. Sub-1.10 is reserved for
+liquid cooling, which air physically cannot reach - giving the density cliff a
+second payoff beyond raw capacity. See ADR-0006.
+
+Graded at thermal equilibrium, not continuously. Stars communicate quality, PUE
+communicates the domain, and a labelled scale reconciles the fact that lower PUE
+is better.
 
 ## 5. Failure
 
@@ -80,12 +93,12 @@ Cooling emits cold air that diffuses (ADR-0004). One scalar temperature field
 over the grid; each tick:
 
 1. Each rack adds heat to its exhaust tile, scaled by current power draw
-2. Each CRAC injects cold into nearby tiles, falling off with distance
+2. Each CRAH injects cold into nearby tiles, falling off with distance
 3. Temperature diffuses toward the four-neighbour average
 4. Slow relaxation toward ambient
 5. Rack inlet temperature is read from the tile it faces
 6. Inlet over threshold throttles the rack - less compute and less power draw
-7. CRAC power draw scales superlinearly with heat removed (fan laws)
+7. CRAH power draw scales superlinearly with heat removed (fan laws)
 
 **Thresholds**, from ASHRAE and vendor specifications (see
 `reference/dc-constants.md`):
@@ -101,7 +114,7 @@ Cold aisle target 22 C. Server exhaust runs 10-20 C above intake.
 
 **Three constraints, introduced in order of intuitiveness:**
 
-1. Floor space binds from L1 - CRACs occupy tiles and compete with racks
+1. Floor space binds from L1 - CRAHs occupy tiles and compete with racks
 2. Power is displayed from L1 but only binds from L4
 3. PUE grades against over-cooling rather than capping it
 
@@ -146,8 +159,7 @@ ratio.
 ## 9. Repository and process
 
 GitHub Issues via the `gh` CLI, default triage labels, single-context domain
-docs, `CLAUDE.md` as the agent file. The repository should be public, as it is
-part of the portfolio.
+docs, `CLAUDE.md` as the agent file. The repository is public, as it is part of the portfolio.
 
 `gh` is installed but not authenticated - `gh auth login` is required before any
 issue-tracker automation works.
@@ -183,10 +195,4 @@ why - are the product-management evidence.
 
 ## Open items
 
-- **Game name.** Is it "DC Chillrend"? The repository is spelled `DC-Chllrend`,
-  missing an `i`. Worth fixing before anything is published.
-- **Audio.** Parked, not decided.
-- **CRAC vs CRAH.** Provisionally resolved as CRAC in `CONTEXT.md`, on the
-  grounds that the game models a self-contained unit with its own refrigeration
-  rather than one fed by a chilled-water plant. Subject to review - the two are
-  not synonyms and the distinction is noticeable to anyone in the industry.
+- **Audio.** Deferred; to be added later.

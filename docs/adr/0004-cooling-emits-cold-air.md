@@ -1,6 +1,6 @@
 # Cooling emits cold air rather than removing heat at a distance
 
-CRACs inject cold into surrounding tiles, which then diffuses, instead of acting
+CRAHs inject cold into surrounding tiles, which then diffuses, instead of acting
 as a heat sink that subtracts from nearby tiles directly. Both are cheap to
 implement and either would make orientation matter, since racks exhaust
 directionally regardless; cold air that propagates was chosen because it teaches

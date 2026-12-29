@@ -24,6 +24,6 @@ is held as a cheap replay driver.
 - Three stars is designed to be unreachable without applying the level's
   specific lesson, which makes the per-level star distribution a direct
   measurement of whether the teaching landed.
-- Star thresholds are absolute and labelled with real-world referents
-  (1.60 legacy, 1.35 modern enterprise, 1.15 hyperscaler-tier), so the score
-  readout itself carries the domain lesson.
+- Star thresholds are absolute and labelled with real-world referents, so the
+  score readout itself carries the domain lesson. The thresholds were later
+  retuned and split between air-cooled and liquid-cooled tiers; see ADR-0006.

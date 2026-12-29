@@ -17,12 +17,13 @@ A cabinet of servers occupying one tile. Draws power, produces compute, and
 expels heat from one side.
 _Avoid_: Server, cabinet, node, machine
 
-**CRAC**:
-A cooling unit occupying one tile, which emits cold air into nearby tiles. Named
-for a self-contained unit with its own refrigeration, which is what the game
-models.
-_Avoid_: CRAH (implies a chilled-water plant the game does not model), air
-conditioner, cooler, chiller
+**CRAH**:
+A cooling unit occupying one tile, which emits cold air into nearby tiles. A
+computer room air handler: a fan and a chilled-water coil, with no refrigeration
+of its own. The chilled-water plant that feeds it is not modelled; its energy is
+carried in the facility overhead.
+_Avoid_: CRAC (a self-contained unit with its own compressor, used in smaller
+rooms and edge sites), air conditioner, cooler, chiller
 
 **Obstruction**:
 A fixed, unbuildable tile such as a structural column or a doorway.
@@ -45,7 +46,7 @@ The tile a rack expels heat into, directly opposite its inlet.
 _Avoid_: Outlet, vent, back
 
 **Cold aisle**:
-A run of tiles that racks draw from, kept cool by nearby CRACs.
+A run of tiles that racks draw from, kept cool by nearby CRAHs.
 _Avoid_: Supply aisle, cool lane
 
 **Hot aisle**:
