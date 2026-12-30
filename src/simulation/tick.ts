@@ -20,10 +20,11 @@ export const elapsedSeconds = (
  * throttling, power - is added here as one more step, in the order given by
  * `docs/DECISIONS.md` section 6.
  */
-export const tick = (
-  state: SimulationState,
-  _log: InputLog,
-): SimulationState => ({
-  ...state,
-  elapsedTicks: state.elapsedTicks + 1,
-});
+export const tick = (state: SimulationState, log: InputLog): SimulationState => {
+  if (log.seed !== state.seed) {
+    throw new Error(
+      `this log has seed ${log.seed}, but the state was started with seed ${state.seed}`,
+    );
+  }
+  return { ...state, elapsedTicks: state.elapsedTicks + 1 };
+};

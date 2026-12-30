@@ -83,11 +83,33 @@ export interface SimulationConfig {
   readonly placements?: readonly Placement[];
 }
 
-/** Something the player did, stamped with the tick it happened on. */
-export type InputEvent =
-  | ({ readonly at: number; readonly type: "place" } & Placement)
-  | ({ readonly at: number; readonly type: "rotate"; readonly orientation: Orientation } & Coordinate)
-  | ({ readonly at: number; readonly type: "remove" } & Coordinate);
+/** Stamped with the tick an input happened on, so a log replays in step. */
+interface Stamped {
+  readonly at: number;
+}
+
+/** The player put a piece of equipment on an empty tile. */
+export interface PlaceEvent extends Stamped, Placement {
+  readonly type: "place";
+}
+
+/** The player turned a rack to face another way. */
+export interface RotateEvent extends Stamped, Coordinate {
+  readonly type: "rotate";
+  readonly orientation: Orientation;
+}
+
+/** The player cleared a tile. Delete and move are free and unlimited. */
+export interface RemoveEvent extends Stamped, Coordinate {
+  readonly type: "remove";
+}
+
+/**
+ * Something the player did. The tick does not act on these yet; the ticket
+ * that gives an input its effect adds the handling, and a new kind of input
+ * joins this union.
+ */
+export type InputEvent = PlaceEvent | RotateEvent | RemoveEvent;
 
 /**
  * Everything a session needs beyond its starting layout: an explicit seed and
