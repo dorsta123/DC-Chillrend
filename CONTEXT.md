@@ -90,7 +90,9 @@ unattainably perfect and the real-world average is about 1.5. The game's score.
 _Avoid_: Efficiency, overhead ratio
 
 **Compute**:
-The useful work a hall produces, summed across racks that are not throttled.
+The useful work a hall produces, summed across its racks. A throttled rack
+still contributes, in proportion to how far it has been throttled; throttling
+reduces compute rather than stopping it.
 _Avoid_: Output, throughput, capacity
 
 ## Play

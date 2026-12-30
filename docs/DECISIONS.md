@@ -149,7 +149,7 @@ ratio.
 | Sim/UI boundary | The simulation never imports the interface; input arrives as events (ADR-0009) |
 | Threading | Main thread. Worker only if visible fast-forward is built (ADR-0009) |
 | Levels | TypeScript modules; every field JSON-compatible except `objective` (ADR-0010) |
-| Grid | Parameterised, runtime-sized typed arrays - no hardcoded dimensions |
+| Grid | Parameterised and runtime-sized - no hardcoded dimensions. Plain arrays, not typed arrays, so state survives a JSON round-trip |
 | State | Two layers: simulation state, and profile state for unlocks and best PUE |
 | Seams | Three only: objective, demand, level config |
 | Not doing | Entity-component system, plugin architecture, renderer abstraction, procedural generator, game engine |
@@ -207,3 +207,11 @@ why - are the product-management evidence.
 - **Heat field colouring.** Smooth gradient, discrete ASHRAE bands, or a
   gradient with one contour drawn at the critical threshold. The contour variant
   is preferred; settle it when the visualisation is built (ADR-0007).
+- **What an uploaded attempt must carry.** ADR-0011 uploads the input log, but
+  the log alone cannot reproduce an attempt: replay also needs which level and
+  its version, the tick count, and a simulation version, since retuning changes
+  what an old log replays to. Settle before the upload is built.
+- **Two unsourced power figures.** The CRAH rated fan draw (5 kW) and standing
+  draw (0.5 kW) are estimates; `reference/dc-constants.md` gives neither. They
+  are load-bearing in PUE, which is the grade, so they need a source before
+  Phase 2.
