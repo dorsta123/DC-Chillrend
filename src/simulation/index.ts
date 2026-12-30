@@ -1,0 +1,22 @@
+/**
+ * The simulation: a pure module that knows nothing about the interface, the
+ * DOM or Svelte (ADR-0009). This file is its only public surface.
+ */
+export { createSimulation } from "./create-simulation.js";
+export { createInputLog } from "./input-log.js";
+export { elapsedSeconds, tick, TICK_DURATION_SECONDS } from "./tick.js";
+export { tileAt, tileIndex } from "./grid.js";
+export type {
+  Coordinate,
+  Crah,
+  EmptyTile,
+  InputEvent,
+  InputLog,
+  Obstruction,
+  Orientation,
+  Placement,
+  Rack,
+  SimulationConfig,
+  SimulationState,
+  Tile,
+} from "./types.js";
