@@ -35,7 +35,7 @@ export interface Scenario {
   readonly variants: readonly Variant[];
 }
 
-const rackFacing = {
+const rackOrientation = {
   "^": "north",
   ">": "east",
   v: "south",
@@ -47,10 +47,10 @@ const tileFor = (glyph: string, rackKw: number | undefined): Tile | null | undef
   if (glyph === ".") return null;
   if (glyph === "#") return { type: "obstruction" };
   if (glyph === "C") return { type: "crah" };
-  if (!Object.hasOwn(rackFacing, glyph)) return undefined;
+  if (!Object.hasOwn(rackOrientation, glyph)) return undefined;
   return {
     type: "rack",
-    orientation: rackFacing[glyph as keyof typeof rackFacing],
+    orientation: rackOrientation[glyph as keyof typeof rackOrientation],
     ...(rackKw === undefined ? {} : { powerKw: rackKw }),
   };
 };
