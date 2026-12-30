@@ -13,7 +13,7 @@ export const RACK_POWER_KW = 8;
  * air, over ten simulated seconds. The delta is from the reference; the ten
  * seconds is game tuning.
  */
-const HEAT_C_PER_TICK_PER_KW = 0.15 / RACK_POWER_KW;
+export const HEAT_C_PER_TICK_PER_KW = 0.15 / RACK_POWER_KW;
 
 /** One step from a rack to its exhaust tile: away from the side its inlet is on. */
 const EXHAUST_STEP: Record<Orientation, { dx: number; dy: number }> = {
