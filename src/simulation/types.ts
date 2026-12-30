@@ -19,6 +19,8 @@ export interface EmptyTile {
 export interface Rack {
   readonly type: "rack";
   readonly orientation: Orientation;
+  /** Power drawn, in kilowatts. Omitted means `RACK_POWER_KW`. */
+  readonly powerKw?: number;
 }
 
 /**

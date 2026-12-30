@@ -11,6 +11,13 @@ const assertSizeIsReal = (width: number, height: number): void => {
   }
 };
 
+/** A NaN or negative draw would poison the whole temperature field. */
+const assertPowerIsReal = (powerKw: number | undefined): void => {
+  if (powerKw !== undefined && !(Number.isFinite(powerKw) && powerKw >= 0)) {
+    throw new RangeError(`a rack cannot draw ${powerKw} kW`);
+  }
+};
+
 /**
  * A hall laid out per `config`, at tick zero, ready to be advanced by `log`.
  *
@@ -32,6 +39,7 @@ export const createSimulation = (
     if (tiles[index]?.type !== "empty") {
       throw new RangeError(`(${x}, ${y}) already holds ${tiles[index]?.type}`);
     }
+    if (tile.type === "rack") assertPowerIsReal(tile.powerKw);
     tiles[index] = tile;
   }
 

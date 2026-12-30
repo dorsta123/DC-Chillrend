@@ -6,6 +6,7 @@ export { createSimulation } from "./create-simulation.js";
 export { createInputLog } from "./input-log.js";
 export { elapsedSeconds, tick, TICK_DURATION_SECONDS } from "./tick.js";
 export { tileAt, tileIndex } from "./grid.js";
+export { RACK_POWER_KW } from "./heat.js";
 export { AMBIENT_TEMPERATURE_C, temperatureAt } from "./temperature.js";
 export type { GridSize } from "./grid.js";
 export type {
