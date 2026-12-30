@@ -1,5 +1,6 @@
 import type { InputLog, SimulationConfig, SimulationState, Tile } from "./types.js";
 import { tileIndex } from "./grid.js";
+import { accountPower } from "./power.js";
 import { AMBIENT_TEMPERATURE_C } from "./temperature.js";
 
 /** A fresh object per tile, so mutating one tile can never affect another. */
@@ -49,13 +50,19 @@ export const createSimulation = (
 
   const outputShares = Array.from<number>({ length: width * height }).fill(1);
 
-  return {
+  const hall: SimulationState = {
     width,
     height,
     tiles,
     temperatures,
     outputShares,
+    heatRemovedKw: Array.from<number>({ length: width * height }).fill(0),
+    itPowerKw: 0,
+    facilityPowerKw: 0,
+    pue: null,
     elapsedTicks: 0,
     seed: log.seed,
   };
+  // A hall reports its power from the start, not only once it has ticked.
+  return { ...hall, ...accountPower(hall) };
 };

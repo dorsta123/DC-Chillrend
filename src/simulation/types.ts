@@ -68,6 +68,17 @@ export interface SimulationState {
    * drawn on by the next. Always 1 where there is no rack.
    */
   readonly outputShares: readonly number[];
+  /**
+   * For each tile, in the same row-major order, the heat its CRAH removed in
+   * the last tick, as kilowatts of rack heat. Zero where there is no CRAH.
+   */
+  readonly heatRemovedKw: readonly number[];
+  /** Power drawn by the racks now, in kilowatts, throttling included. */
+  readonly itPowerKw: number;
+  /** IT power plus cooling plus fixed overhead, in kilowatts. */
+  readonly facilityPowerKw: number;
+  /** Facility power over IT power. Null while IT power is zero. */
+  readonly pue: number | null;
   /** Completed ticks since the hall started. Simulated time, never wall time. */
   readonly elapsedTicks: number;
   /**
