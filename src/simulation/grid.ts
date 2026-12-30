@@ -2,7 +2,9 @@ import type { SimulationState, Tile } from "./types.js";
 
 /** The dimensions of a hall, which levels choose and the simulation obeys. */
 export interface GridSize {
+  /** Tiles across the hall. Never hardcoded: levels choose the grid size. */
   readonly width: number;
+  /** Tiles down the hall. */
   readonly height: number;
 }
 

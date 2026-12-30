@@ -8,6 +8,7 @@ import {
   createInputLog,
   createSimulation,
   inletTemperatureAt,
+  isThrottledAt,
   computeShareAt,
   temperatureAt,
   tick,
@@ -91,7 +92,7 @@ const sampleOf = (
     changeC: Math.max(
       ...state.temperatures.map((c, i) => Math.abs(c - earlier[i]!)),
     ),
-    racksThrottled: shares.filter((share) => share < 1).length,
+    racksThrottled: racks.filter(({ x, y }) => isThrottledAt(state, x, y)).length,
     computeShare:
       racks.length === 0
         ? null

@@ -1,12 +1,10 @@
-import { tileIndex } from "./grid.js";
+import { tileIndex, type GridSize } from "./grid.js";
 import { assertTickStamp } from "./input-log.js";
 import { assertOrientationIsReal, placeOnHall } from "./placement.js";
 import type { InputEvent, InputLog, SimulationState, Tile } from "./types.js";
 
 /** The hall's mutable working copy while one tick's inputs are applied. */
-interface Draft {
-  readonly width: number;
-  readonly height: number;
+interface Draft extends GridSize {
   readonly tiles: Tile[];
   readonly computeShares: number[];
 }

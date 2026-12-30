@@ -4,7 +4,9 @@
  * (ADR-0005). Terms follow `CONTEXT.md` and must not be renamed casually.
  */
 
-/** The direction a rack faces: the side its {@link Inlet} is on. */
+import type { GridSize } from "./grid.js";
+
+/** The direction a rack faces: the side its inlet is on. */
 export type Orientation = "north" | "east" | "south" | "west";
 
 /** A tile with nothing on it. */
@@ -47,11 +49,7 @@ export type Tile = EmptyTile | Rack | Crah | Obstruction;
  * The whole simulation, as flat serializable data. Survives a JSON round-trip
  * unchanged, which is what makes persistence and replay nearly free.
  */
-export interface SimulationState {
-  /** Tiles across the hall. Never hardcoded: levels choose the grid size. */
-  readonly width: number;
-  /** Tiles down the hall. */
-  readonly height: number;
+export interface SimulationState extends GridSize {
   /** `width * height` tiles in row-major order; index with `tileIndex`. */
   readonly tiles: readonly Tile[];
   /**
@@ -100,9 +98,7 @@ export interface Placement extends Coordinate {
 }
 
 /** How a hall is laid out before the first tick. */
-export interface SimulationConfig {
-  readonly width: number;
-  readonly height: number;
+export interface SimulationConfig extends GridSize {
   /**
    * Equipment present from the start: obstructions on every level from L2, and
    * racks or CRAHs on retrofit levels. Omitted means an empty hall.

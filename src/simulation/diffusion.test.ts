@@ -171,15 +171,15 @@ describe("settling", () => {
   });
 
   // A checkerboard is the pattern an explicit stencil rings on: too high a
-  // coefficient throws the field to and fro every tick. With every mode factor
-  // in [0, 1], one tick's change can never point against the one before it.
-  // (A single tile may still cross ambient, as the slower-shedding edge tiles
-  // share their excess back; that is redistribution, not ringing.)
+  // coefficient throws the field to and fro every tick. What is checked is the
+  // sum over all tiles of this tick's change times the last one's, which is
+  // never negative: the field as a whole does not reverse. It does not show that
+  // no single tile does, since others can outweigh it in the sum.
   test.each([
     { width: 2, height: 2 },
     { width: 8, height: 10 },
     { width: 16, height: 20 },
-  ])("never swings back and forth from a checkerboard in a $width x $height hall", (size) => {
+  ])("never swings back and forth as a whole from a checkerboard in a $width x $height hall", (size) => {
     const readings = Array.from({ length: size.width * size.height }, (_, i) => {
       const x = i % size.width;
       const y = Math.floor(i / size.width);
