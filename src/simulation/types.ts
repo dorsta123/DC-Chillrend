@@ -19,7 +19,7 @@ export interface EmptyTile {
 export interface Rack {
   readonly type: "rack";
   readonly orientation: Orientation;
-  /** Power drawn, in kilowatts. Omitted means `RACK_POWER_KW`. */
+  /** Rated draw at full output, in kilowatts. Omitted means `RACK_POWER_KW`. */
   readonly powerKw?: number;
 }
 
@@ -61,6 +61,13 @@ export interface SimulationState {
    * section 8).
    */
   readonly temperatures: readonly number[];
+  /**
+   * The throttle state: for each tile, in the same row-major order, the share
+   * of full compute and power draw its rack is delivering, from 1 (unthrottled)
+   * down to `MIN_OUTPUT_SHARE`. Set from the inlet at the end of a tick and
+   * drawn on by the next. Always 1 where there is no rack.
+   */
+  readonly outputShares: readonly number[];
   /** Completed ticks since the hall started. Simulated time, never wall time. */
   readonly elapsedTicks: number;
   /**
