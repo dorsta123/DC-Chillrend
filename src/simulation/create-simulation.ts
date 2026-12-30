@@ -1,5 +1,5 @@
 import type { InputLog, SimulationConfig, SimulationState, Tile } from "./types.js";
-import { tileIndex } from "./grid.js";
+import { placeOnHall } from "./placement.js";
 import { AMBIENT_TEMPERATURE_C } from "./temperature.js";
 
 /** A fresh object per tile, so mutating one tile can never affect another. */
@@ -8,13 +8,6 @@ const emptyTile = (): Tile => ({ type: "empty" });
 const assertSizeIsReal = (width: number, height: number): void => {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
     throw new RangeError(`a hall must be at least 1x1, got ${width}x${height}`);
-  }
-};
-
-/** A NaN or negative draw would poison the whole temperature field. */
-const assertPowerIsReal = (powerKw: number | undefined): void => {
-  if (powerKw !== undefined && !(Number.isFinite(powerKw) && powerKw >= 0)) {
-    throw new RangeError(`a rack cannot draw ${powerKw} kW`);
   }
 };
 
@@ -34,13 +27,8 @@ export const createSimulation = (
 
   const tiles: Tile[] = Array.from({ length: width * height }, emptyTile);
 
-  for (const { x, y, tile } of config.placements ?? []) {
-    const index = tileIndex(config, x, y);
-    if (tiles[index]?.type !== "empty") {
-      throw new RangeError(`(${x}, ${y}) already holds ${tiles[index]?.type}`);
-    }
-    if (tile.type === "rack") assertPowerIsReal(tile.powerKw);
-    tiles[index] = tile;
+  for (const placement of config.placements ?? []) {
+    placeOnHall(config, tiles, placement);
   }
 
   const temperatures = Array.from<number>({ length: width * height }).fill(

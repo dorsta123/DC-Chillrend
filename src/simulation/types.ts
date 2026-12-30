@@ -121,9 +121,9 @@ export interface RemoveEvent extends Stamped, Coordinate {
 }
 
 /**
- * Something the player did. The tick does not act on these yet; the ticket
- * that gives an input its effect adds the handling, and a new kind of input
- * joins this union.
+ * Something the player did, taking effect on the tick it is stamped with. Ticks
+ * are numbered from 0, so a state's `elapsedTicks` is the number of the tick
+ * about to run. A new kind of input joins this union.
  */
 export type InputEvent = PlaceEvent | RotateEvent | RemoveEvent;
 

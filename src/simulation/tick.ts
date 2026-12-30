@@ -1,3 +1,4 @@
+import { applyInputs } from "./apply-inputs.js";
 import { addCrahCooling } from "./cooling.js";
 import { addRackHeat } from "./heat.js";
 import { diffuse, relaxTowardAmbient } from "./temperature.js";
@@ -33,10 +34,14 @@ const withTemperatures = (
  * field spreads what is left, and only then does anything read a temperature.
  * Shuffling these lines changes the simulation.
  *
- * Steps still to come, each in its own ticket: applying the player's inputs
- * ahead of everything, and power accounting after throttling.
+ * The player's inputs come ahead of the physics, so equipment placed on tick N
+ * takes part in tick N.
+ *
+ * Still to come, in its own ticket: power accounting after throttling.
  */
 const STEPS: readonly Step[] = [
+  // The inputs stamped with this tick take effect
+  applyInputs,
   // 1. Each rack adds heat to its exhaust tile, scaled by current power draw
   (state) => withTemperatures(state, addRackHeat(state)),
   // 2. Each CRAH injects cold into nearby tiles, falling off with distance
