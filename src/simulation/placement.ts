@@ -1,4 +1,5 @@
 import { tileIndex, type GridSize } from "./grid.js";
+import { STEP_TOWARD } from "./orientation.js";
 import type { Orientation, Placement, Tile } from "./types.js";
 
 /** A NaN or negative draw would poison the whole temperature field. */
@@ -8,14 +9,12 @@ const assertPowerIsReal = (powerKw: number | undefined): void => {
   }
 };
 
-const ORIENTATIONS: readonly unknown[] = ["north", "east", "south", "west"];
-
 /**
  * The compiler cannot vouch for a level or a log read back from JSON, and a
  * rack with no real orientation has neither an inlet nor an exhaust.
  */
 export const assertOrientationIsReal = (orientation: Orientation): void => {
-  if (!ORIENTATIONS.includes(orientation)) {
+  if (!Object.hasOwn(STEP_TOWARD, orientation)) {
     throw new RangeError(`a rack cannot be oriented ${String(orientation)}`);
   }
 };

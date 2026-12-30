@@ -1,5 +1,6 @@
 import { tileIndex } from "./grid.js";
-import type { Orientation, SimulationState } from "./types.js";
+import { inletIndex } from "./orientation.js";
+import type { SimulationState } from "./types.js";
 
 /**
  * The top of the ASHRAE "recommended" and "allowable" bands, and the point
@@ -41,37 +42,6 @@ const outputShare = (inletCelsius: number): number => {
     (inletCelsius - THROTTLE_THRESHOLD_C) /
     (CRITICAL_TEMPERATURE_C - THROTTLE_THRESHOLD_C);
   return 1 - Math.min(1, Math.max(0, past)) * (1 - MIN_OUTPUT_SHARE);
-};
-
-/** One step from a rack to its inlet tile: toward the way it is oriented. */
-const INLET_STEP: Record<Orientation, { dx: number; dy: number }> = {
-  north: { dx: 0, dy: -1 },
-  east: { dx: 1, dy: 0 },
-  south: { dx: 0, dy: 1 },
-  west: { dx: -1, dy: 0 },
-};
-
-/**
- * The tile the rack at `index` draws from: its inlet tile, or the rack's own
- * tile when the inlet is blocked by an obstruction or the floor edge. A blocked
- * rack breathes the air around itself, as a blocked exhaust heats it. Reading
- * ambient there instead (an obstruction never leaves it) would make facing a
- * wall an unlimited cold supply.
- */
-const inletIndex = (
-  state: SimulationState,
-  index: number,
-  orientation: Orientation,
-): number => {
-  const { dx, dy } = INLET_STEP[orientation];
-  const x = (index % state.width) + dx;
-  const y = Math.floor(index / state.width) + dy;
-
-  // Checked here because tileIndex throws off the grid, by design.
-  if (x < 0 || x >= state.width || y < 0 || y >= state.height) return index;
-
-  const inlet = tileIndex(state, x, y);
-  return state.tiles[inlet]?.type === "obstruction" ? index : inlet;
 };
 
 /**

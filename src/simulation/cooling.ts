@@ -1,5 +1,6 @@
-import { tileIndex } from "./grid.js";
+import { openNeighbour, tileIndex } from "./grid.js";
 import { HEAT_C_PER_TICK_PER_KW } from "./heat.js";
+import { STEP_TOWARD } from "./orientation.js";
 import { AMBIENT_TEMPERATURE_C } from "./temperature.js";
 import type { SimulationState } from "./types.js";
 
@@ -34,12 +35,16 @@ const OPEN_FLOOR_WEIGHT = Array.from(
   (_, i) => 4 * (i + 1) * weightAt(i + 1),
 ).reduce((sum, weight) => sum + weight, 0);
 
+/**
+ * The order the search takes a tile's neighbours in. It fixes the order the
+ * shares of heat removed are summed in, so changing it can move a last bit.
+ */
 const NEIGHBOUR_STEPS = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
+  STEP_TOWARD.east,
+  STEP_TOWARD.west,
+  STEP_TOWARD.south,
+  STEP_TOWARD.north,
+];
 
 /**
  * The tiles a CRAH at `origin` reaches, each with its distance in steps. Air
@@ -55,15 +60,9 @@ const reachedFrom = (
   // which makes this a breadth-first search with the map as its own queue.
   for (const [index, distance] of distances) {
     if (distance === REACH) continue;
-    for (const [dx, dy] of NEIGHBOUR_STEPS) {
-      const x = (index % state.width) + dx;
-      const y = Math.floor(index / state.width) + dy;
-      // Checked here because tileIndex throws off the grid, by design.
-      if (x < 0 || x >= state.width || y < 0 || y >= state.height) continue;
-      const next = tileIndex(state, x, y);
-      if (distances.has(next) || state.tiles[next]?.type === "obstruction") {
-        continue;
-      }
+    for (const step of NEIGHBOUR_STEPS) {
+      const next = openNeighbour(state, index, step);
+      if (next === null || distances.has(next)) continue;
       distances.set(next, distance + 1);
     }
   }

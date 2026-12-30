@@ -6,6 +6,17 @@ export interface GridSize {
   readonly height: number;
 }
 
+/** A grid and what stands on it: all that finding a neighbour needs. */
+export interface Hall extends GridSize {
+  readonly tiles: readonly Tile[];
+}
+
+/** A move from a tile to one of the four beside it. */
+export interface Step {
+  readonly dx: number;
+  readonly dy: number;
+}
+
 /**
  * Where `(x, y)` lives in a row-major tile array. The single gate on grid
  * coordinates: an off-grid tile is a bug, never a silently wrapped neighbour.
@@ -24,6 +35,25 @@ export const tileIndex = (grid: GridSize, x: number, y: number): number => {
     );
   }
   return y * grid.width + x;
+};
+
+/**
+ * The tile one `step` from `index` that air can get to, or null when the step
+ * leaves the floor or meets an obstruction.
+ */
+export const openNeighbour = (
+  hall: Hall,
+  index: number,
+  { dx, dy }: Step,
+): number | null => {
+  const x = (index % hall.width) + dx;
+  const y = Math.floor(index / hall.width) + dy;
+
+  // Checked here because tileIndex throws off the grid, by design.
+  if (x < 0 || x >= hall.width || y < 0 || y >= hall.height) return null;
+
+  const neighbour = tileIndex(hall, x, y);
+  return hall.tiles[neighbour]?.type === "obstruction" ? null : neighbour;
 };
 
 /** The tile at `(x, y)`. */
