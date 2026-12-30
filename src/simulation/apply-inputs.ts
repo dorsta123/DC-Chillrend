@@ -8,7 +8,7 @@ interface Draft {
   readonly width: number;
   readonly height: number;
   readonly tiles: Tile[];
-  readonly outputShares: number[];
+  readonly computeShares: number[];
 }
 
 /** The player can only put down or clear equipment, never the hall itself. */
@@ -30,7 +30,7 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
       if (!isEquipment(event.tile)) {
         throw new RangeError(`the player cannot place ${event.tile.type}`);
       }
-      hall.outputShares[placeOnHall(hall, hall.tiles, event)] = 1;
+      hall.computeShares[placeOnHall(hall, hall.tiles, event)] = 1;
       return;
     }
     case "rotate": {
@@ -54,7 +54,7 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
         );
       }
       hall.tiles[index] = { type: "empty" };
-      hall.outputShares[index] = 1;
+      hall.computeShares[index] = 1;
       return;
     }
     default: {
@@ -85,7 +85,7 @@ export const applyInputs = (
   const hall = {
     ...state,
     tiles: [...state.tiles],
-    outputShares: [...state.outputShares],
+    computeShares: [...state.computeShares],
   };
   for (const event of due) applyEvent(hall, event);
   return hall;

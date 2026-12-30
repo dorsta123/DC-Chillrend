@@ -6,7 +6,7 @@ import {
   createSimulation,
   inletTemperatureAt,
   isThrottledAt,
-  outputShareAt,
+  computeShareAt,
   powerDrawAt,
   temperatureAt,
   THROTTLE_THRESHOLD_C,
@@ -40,7 +40,7 @@ const rack = (x: number, y: number, powerKw?: number): Placement => ({
 });
 
 /**
- * Two identical racks in a column, both facing north: the tile between them is
+ * Two identical racks in a column, both oriented north: the tile between them is
  * the upstream rack's exhaust and the downstream rack's inlet. They draw far
  * more than an enterprise rack so that a small hall gets past 35 C.
  */
@@ -77,7 +77,7 @@ describe("a throttled rack", () => {
     // 45 C is past critical, where a rack is down to a quarter.
     const throttled = tick(soakedAt(45, lone()), log);
 
-    expect(outputShareAt(throttled, 2, 2)).toBe(0.25);
+    expect(computeShareAt(throttled, 2, 2)).toBe(0.25);
     expect(powerDrawAt(throttled, 2, 2)).toBe(2);
   });
 
@@ -93,7 +93,7 @@ describe("a throttled rack", () => {
   test("is a property of racks only", () => {
     expect(powerDrawAt(lone(), 0, 0)).toBe(0);
     expect(isThrottledAt(tick(soakedAt(45, lone()), log), 2, 2)).toBe(true);
-    expect(() => outputShareAt(lone(), 0, 0)).toThrow(TypeError);
+    expect(() => computeShareAt(lone(), 0, 0)).toThrow(TypeError);
   });
 });
 
@@ -113,7 +113,7 @@ test("a throttled rack recovers once its inlet cools", () => {
   expect(inletTemperatureAt(recovered, ...DOWNSTREAM)).toBeLessThan(
     THROTTLE_THRESHOLD_C,
   );
-  expect(outputShareAt(recovered, ...DOWNSTREAM)).toBe(1);
+  expect(computeShareAt(recovered, ...DOWNSTREAM)).toBe(1);
   expect(powerDrawAt(recovered, ...DOWNSTREAM)).toBe(90);
 });
 
@@ -135,7 +135,7 @@ describe("an inlet temperature", () => {
   const shareAt = (inlet: number): number => {
     const soaked = (inlet - AMBIENT_TEMPERATURE_C) / 0.99 + AMBIENT_TEMPERATURE_C;
     const state = tick(soakedAt(soaked, hall(5, 5, [rack(2, 2, 0)])), log);
-    return outputShareAt(state, 2, 2);
+    return computeShareAt(state, 2, 2);
   };
 
   test.each([
@@ -144,7 +144,7 @@ describe("an inlet temperature", () => {
     [38.5, 0.625],
     [42, 0.25],
     [60, 0.25],
-  ])("of %s C leaves a rack %s of its output", (inlet, share) => {
+  ])("of %s C leaves a rack %s of its compute", (inlet, share) => {
     expect(shareAt(inlet)).toBeCloseTo(share, 10);
   });
 });
@@ -162,14 +162,14 @@ describe("the inlet of a rack", () => {
     expect(inletTemperatureAt(marked, 2, 2)).toBe(temperatureAt(marked, x, y));
   });
 
-  test("facing off the grid is the rack's own tile", () => {
+  test("with its inlet off the grid is the rack's own tile", () => {
     const state = after(50, hall(5, 5, [rack(2, 0)]));
 
     expect(inletTemperatureAt(state, 2, 0)).toBe(temperatureAt(state, 2, 0));
     expect(inletTemperatureAt(state, 2, 0)).toBeGreaterThan(AMBIENT_TEMPERATURE_C);
   });
 
-  test("facing an obstruction is the rack's own tile", () => {
+  test("with its inlet against an obstruction is the rack's own tile", () => {
     // An obstruction stays at ambient for ever, so reading it would be free cold.
     const state = after(
       50,
@@ -196,7 +196,7 @@ describe("throttling does not flap", () => {
   const expectSettled = (start: SimulationState, x: number, y: number) => {
     const states = history(1000, start);
     const throttled = states.map((state) => isThrottledAt(state, x, y));
-    const shares = states.map((state) => outputShareAt(state, x, y));
+    const shares = states.map((state) => computeShareAt(state, x, y));
 
     const changes = throttled.filter((now, i) => i > 0 && now !== throttled[i - 1]);
     expect(changes).toEqual([true]);
@@ -222,7 +222,7 @@ describe("throttling does not flap", () => {
   });
 
   test("when a rack breathes the very tile it heats", () => {
-    // Boxed in front and back, the rack's own draw lands on its own inlet: the
+    // Boxed on its inlet and exhaust sides, the rack's own draw lands on its own inlet: the
     // tightest feedback the hall can make.
     const boxed = hall(3, 3, [
       rack(1, 1, 120),
@@ -237,7 +237,7 @@ describe("throttling does not flap", () => {
     const state = after(300, noseToTail());
     const restored: SimulationState = JSON.parse(JSON.stringify(state));
 
-    expect(restored.outputShares).toEqual(state.outputShares);
+    expect(restored.computeShares).toEqual(state.computeShares);
     expect(after(100, restored)).toEqual(after(100, state));
   });
 });

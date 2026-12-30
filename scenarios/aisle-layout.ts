@@ -1,6 +1,6 @@
 /**
  * The same sixteen racks and four CRAHs, turned two ways: back to back around a
- * shared hot aisle (row 4), or both rows facing north so that the lower row
+ * shared hot aisle (row 4), or both rows oriented north so that the lower row
  * breathes the upper row's exhaust, in row 4. Racks are in rows 3 and 5 (from
  * 0 at the top); the watched tiles are column 3 either side of them.
  */

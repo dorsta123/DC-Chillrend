@@ -152,7 +152,7 @@ describe("a rack whose exhaust is blocked", () => {
       const state = run([{ x, y, tile: { type: "rack", orientation } }]);
 
       expect(hottest(state)).toEqual({ x, y });
-      // Kept, not discarded: backing a rack against a wall is never free cooling.
+      // Kept, not discarded: a blocked exhaust is never free cooling.
       expect(excess(state)).toBeCloseTo(ONE_RACK_TICK_C * AFTER_RELAXATION, 10);
     },
   );

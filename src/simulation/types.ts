@@ -19,7 +19,7 @@ export interface EmptyTile {
 export interface Rack {
   readonly type: "rack";
   readonly orientation: Orientation;
-  /** Rated draw at full output, in kilowatts. Omitted means `RACK_POWER_KW`. */
+  /** Rated draw at full compute, in kilowatts. Omitted means `RACK_POWER_KW`. */
   readonly powerKw?: number;
 }
 
@@ -64,10 +64,10 @@ export interface SimulationState {
   /**
    * The throttle state: for each tile, in the same row-major order, the share
    * of full compute and power draw its rack is delivering, from 1 (unthrottled)
-   * down to `MIN_OUTPUT_SHARE`. Set from the inlet at the end of a tick and
+   * down to `MIN_COMPUTE_SHARE`. Set from the inlet at the end of a tick and
    * drawn on by the next. Always 1 where there is no rack.
    */
-  readonly outputShares: readonly number[];
+  readonly computeShares: readonly number[];
   /**
    * For each tile, in the same row-major order, the heat its CRAH removed in
    * the last tick, as kilowatts of rack heat. Zero where there is no CRAH.

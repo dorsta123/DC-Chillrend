@@ -36,14 +36,14 @@ export const createSimulation = (
     AMBIENT_TEMPERATURE_C,
   );
 
-  const outputShares = Array.from<number>({ length: width * height }).fill(1);
+  const computeShares = Array.from<number>({ length: width * height }).fill(1);
 
   const hall: SimulationState = {
     width,
     height,
     tiles,
     temperatures,
-    outputShares,
+    computeShares,
     heatRemovedKw: Array.from<number>({ length: width * height }).fill(0),
     itPowerKw: 0,
     facilityPowerKw: 0,

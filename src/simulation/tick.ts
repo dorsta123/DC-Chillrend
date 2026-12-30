@@ -51,7 +51,7 @@ const STEPS: readonly Step[] = [
   // 4. Slow relaxation toward ambient
   (state) => withTemperatures(state, relaxTowardAmbient(state.temperatures)),
   // 5 and 6. Each rack reads its inlet, and one over threshold throttles
-  (state) => ({ ...state, outputShares: throttleRacks(state) }),
+  (state) => ({ ...state, computeShares: throttleRacks(state) }),
   // 7. Power is accounted: IT, then cooling and overhead on top, then PUE
   (state) => ({ ...state, ...accountPower(state) }),
 ];

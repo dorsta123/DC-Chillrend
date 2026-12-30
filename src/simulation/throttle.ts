@@ -14,7 +14,7 @@ export const CRITICAL_TEMPERATURE_C = 42;
  * The share of its full compute and power draw that a rack keeps at a critical
  * inlet or worse. Game tuning: the reference gives no figure.
  */
-export const MIN_OUTPUT_SHARE = 0.25;
+export const MIN_COMPUTE_SHARE = 0.25;
 
 /** The bands of section 6, in its order: green, yellow, orange, red. */
 export type AshraeBand = "recommended" | "allowable" | "throttling" | "critical";
@@ -28,7 +28,7 @@ export const ashraeBand = (celsius: number): AshraeBand => {
 };
 
 /**
- * The share of full output a rack delivers at a given inlet temperature: all of
+ * The share of full compute a rack delivers at a given inlet temperature: all of
  * it up to the threshold, then falling in a straight line to the minimum at the
  * critical temperature.
  *
@@ -37,11 +37,11 @@ export const ashraeBand = (celsius: number): AshraeBand => {
  * With no step in the response there is nothing to switch between: the hall
  * finds the one share at which heat and temperature agree and stays there.
  */
-const outputShare = (inletCelsius: number): number => {
+const computeShare = (inletCelsius: number): number => {
   const past =
     (inletCelsius - THROTTLE_THRESHOLD_C) /
     (CRITICAL_TEMPERATURE_C - THROTTLE_THRESHOLD_C);
-  return 1 - Math.min(1, Math.max(0, past)) * (1 - MIN_OUTPUT_SHARE);
+  return 1 - Math.min(1, Math.max(0, past)) * (1 - MIN_COMPUTE_SHARE);
 };
 
 /**
@@ -51,7 +51,7 @@ const outputShare = (inletCelsius: number): number => {
 export const throttleRacks = (state: SimulationState): readonly number[] =>
   state.tiles.map((tile, index) =>
     tile.type === "rack"
-      ? outputShare(state.temperatures[inletIndex(state, index, tile.orientation)]!)
+      ? computeShare(state.temperatures[inletIndex(state, index, tile.orientation)]!)
       : 1,
   );
 
@@ -78,15 +78,15 @@ export const inletTemperatureAt = (
  * The share of its full compute, and of its full power draw, that the rack at
  * `(x, y)` is delivering. 1 is unthrottled.
  */
-export const outputShareAt = (
+export const computeShareAt = (
   state: SimulationState,
   x: number,
   y: number,
-): number => state.outputShares[rackIndexAt(state, x, y).index]!;
+): number => state.computeShares[rackIndexAt(state, x, y).index]!;
 
 /** Whether the rack at `(x, y)` is giving up any compute to heat. */
 export const isThrottledAt = (
   state: SimulationState,
   x: number,
   y: number,
-): boolean => outputShareAt(state, x, y) < 1;
+): boolean => computeShareAt(state, x, y) < 1;

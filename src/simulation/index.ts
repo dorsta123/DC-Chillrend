@@ -16,8 +16,8 @@ export {
   CRITICAL_TEMPERATURE_C,
   inletTemperatureAt,
   isThrottledAt,
-  MIN_OUTPUT_SHARE,
-  outputShareAt,
+  MIN_COMPUTE_SHARE,
+  computeShareAt,
   THROTTLE_THRESHOLD_C,
 } from "./throttle.js";
 export type { AshraeBand } from "./throttle.js";

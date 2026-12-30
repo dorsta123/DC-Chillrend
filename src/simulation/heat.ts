@@ -23,7 +23,7 @@ export const HEAT_C_PER_TICK_PER_KW = 0.15 / RACK_POWER_KW;
 const powerDrawOf = (state: SimulationState, index: number): number => {
   const tile = state.tiles[index]!;
   if (tile.type !== "rack") return 0;
-  return (tile.powerKw ?? RACK_POWER_KW) * state.outputShares[index]!;
+  return (tile.powerKw ?? RACK_POWER_KW) * state.computeShares[index]!;
 };
 
 /** The power the tile at `(x, y)` is drawing now, in kilowatts. */

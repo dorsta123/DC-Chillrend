@@ -99,7 +99,7 @@ describe.each([
   const log = createInputLog(1);
   const corner = { x: width - 1, y: height - 1 };
 
-  test("holds one tile per cell", () => {
+  test("holds one tile per grid position", () => {
     const state = createSimulation({ width, height }, log);
 
     expect(state.tiles).toHaveLength(width * height);
