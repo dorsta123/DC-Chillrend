@@ -14,9 +14,12 @@
     "exactOptionalPropertyTypes": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
+    // Node runs these files by stripping the types (npm run scenario), so no
+    // syntax that needs compiling: no enums, namespaces or parameter properties.
+    "erasableSyntaxOnly": true,
 
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src", "scenarios"]
 }
