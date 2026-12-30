@@ -1,5 +1,6 @@
 import type { InputLog, SimulationConfig, SimulationState, Tile } from "./types.js";
 import { tileIndex } from "./grid.js";
+import { AMBIENT_TEMPERATURE_C } from "./temperature.js";
 
 /** A fresh object per tile, so mutating one tile can never affect another. */
 const emptyTile = (): Tile => ({ type: "empty" });
@@ -34,5 +35,9 @@ export const createSimulation = (
     tiles[index] = tile;
   }
 
-  return { width, height, tiles, elapsedTicks: 0, seed: log.seed };
+  const temperatures = Array.from<number>({ length: width * height }).fill(
+    AMBIENT_TEMPERATURE_C,
+  );
+
+  return { width, height, tiles, temperatures, elapsedTicks: 0, seed: log.seed };
 };

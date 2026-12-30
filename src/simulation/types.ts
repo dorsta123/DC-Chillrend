@@ -52,6 +52,13 @@ export interface SimulationState {
   readonly height: number;
   /** `width * height` tiles in row-major order; index with `tileIndex`. */
   readonly tiles: readonly Tile[];
+  /**
+   * The scalar temperature field: one degree-Celsius reading per tile, in the
+   * same row-major order as `tiles`. Plain numbers rather than a typed array,
+   * so the state still survives a JSON round-trip (`docs/DECISIONS.md`
+   * section 8).
+   */
+  readonly temperatures: readonly number[];
   /** Completed ticks since the hall started. Simulated time, never wall time. */
   readonly elapsedTicks: number;
   /**
