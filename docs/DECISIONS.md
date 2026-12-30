@@ -207,3 +207,11 @@ why - are the product-management evidence.
 - **Heat field colouring.** Smooth gradient, discrete ASHRAE bands, or a
   gradient with one contour drawn at the critical threshold. The contour variant
   is preferred; settle it when the visualisation is built (ADR-0007).
+- **What an uploaded attempt must carry.** ADR-0011 uploads the input log, but
+  the log alone cannot reproduce an attempt: replay also needs which level and
+  its version, the tick count, and a simulation version, since retuning changes
+  what an old log replays to. Settle before the upload is built.
+- **Two unsourced power figures.** The CRAH rated fan draw (5 kW) and standing
+  draw (0.5 kW) are estimates; `reference/dc-constants.md` gives neither. They
+  are load-bearing in PUE, which is the grade, so they need a source before
+  Phase 2.
