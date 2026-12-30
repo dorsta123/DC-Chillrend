@@ -149,7 +149,7 @@ ratio.
 | Sim/UI boundary | The simulation never imports the interface; input arrives as events (ADR-0009) |
 | Threading | Main thread. Worker only if visible fast-forward is built (ADR-0009) |
 | Levels | TypeScript modules; every field JSON-compatible except `objective` (ADR-0010) |
-| Grid | Parameterised, runtime-sized typed arrays - no hardcoded dimensions |
+| Grid | Parameterised and runtime-sized - no hardcoded dimensions. Plain arrays, not typed arrays, so state survives a JSON round-trip |
 | State | Two layers: simulation state, and profile state for unlocks and best PUE |
 | Seams | Three only: objective, demand, level config |
 | Not doing | Entity-component system, plugin architecture, renderer abstraction, procedural generator, game engine |
