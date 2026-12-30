@@ -1,6 +1,15 @@
 import type { InputEvent, InputLog } from "./types.js";
 
 /**
+ * The log's own copy of an event. Spread rather than `structuredClone`, which
+ * refuses the proxies that interface frameworks wrap their values in.
+ */
+const record = (event: InputEvent): InputEvent =>
+  event.type === "place"
+    ? { ...event, tile: { ...event.tile } }
+    : { ...event };
+
+/**
  * An input log with an explicit seed and its events in tick order. Ticks and
  * ordering are checked once here rather than on every tick, so the rest of the simulation
  * can take it as given.
@@ -24,5 +33,5 @@ export const createInputLog = (
       );
     }
   });
-  return { seed, events: [...events] };
+  return { seed, events: events.map(record) };
 };

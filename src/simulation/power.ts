@@ -31,15 +31,17 @@ const CRAH_STANDING_KW = 0.5;
 const CRAH_RATED_FAN_KW = 5;
 
 /**
- * The fan affinity laws: airflow grows with fan speed and power with its cube.
- * Heat carried off grows with airflow at a given temperature rise.
+ * What a CRAH draws, in kilowatts, while removing `heatKw` of heat.
+ *
+ * The fan affinity laws: airflow grows with fan speed and power with its cube,
+ * and heat carried off grows with airflow at a given temperature rise. The cube
+ * is multiplied out because engines may round `**` differently, and a replay
+ * must not depend on which one ran it (ADR-0005).
  */
-const FAN_LAW_EXPONENT = 3;
-
-/** What a CRAH draws, in kilowatts, while removing `heatKw` of heat. */
-export const crahPowerForHeat = (heatKw: number): number =>
-  CRAH_STANDING_KW +
-  CRAH_RATED_FAN_KW * (heatKw / CRAH_CAPACITY_KW) ** FAN_LAW_EXPONENT;
+export const crahPowerForHeat = (heatKw: number): number => {
+  const load = heatKw / CRAH_CAPACITY_KW;
+  return CRAH_STANDING_KW + CRAH_RATED_FAN_KW * (load * load * load);
+};
 
 /** What the tile at `(x, y)` draws as a CRAH. Zero where there is none. */
 export const crahPowerAt = (

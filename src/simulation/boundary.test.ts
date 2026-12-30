@@ -32,6 +32,34 @@ test("the simulation imports nothing from outside itself", () => {
   expect(foreign).toEqual([]);
 });
 
+/** Comments are prose, and may say "date" or draw a `**` without using one. */
+const code = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+
+/** Every place in the simulation whose code matches `pattern`. */
+const usesOf = (pattern: RegExp): string[] =>
+  sourceFiles(moduleRoot).flatMap((path) =>
+    [...code(readFileSync(path, "utf8")).matchAll(pattern)].map(
+      (match) => `${path} uses ${match[0]}`,
+    ),
+  );
+
+test("the simulation names no ambient clock or source of randomness", () => {
+  // ADR-0005: a tick is a function of the state and the log, and nothing else.
+  expect(
+    usesOf(/\b(?:Date|performance|crypto|process|setTimeout|setInterval)\b|\bMath\.random\b/g),
+  ).toEqual([]);
+});
+
+test("the simulation does only arithmetic that every engine rounds alike", () => {
+  // ECMAScript fixes the result of + - * / exactly, and of Math.min, max and
+  // floor. It leaves pow, exp, log, the trigonometry and `**` to the engine, so
+  // a session recorded on a phone could replay a last bit differently in Node.
+  expect(
+    usesOf(/\*\*|\bMath\.(?!(?:abs|ceil|floor|max|min|round|sign|trunc)\b)\w+/g),
+  ).toEqual([]);
+});
+
 test("the simulation has source files to check", () => {
   expect(sourceFiles(moduleRoot).length).toBeGreaterThan(0);
 });

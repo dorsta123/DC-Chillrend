@@ -4,6 +4,7 @@
  */
 export { createSimulation } from "./create-simulation.js";
 export { createInputLog } from "./input-log.js";
+export { replay } from "./replay.js";
 export { elapsedSeconds, tick, TICK_DURATION_SECONDS } from "./tick.js";
 export { heatRemovedAt } from "./cooling.js";
 export { crahPowerAt, crahPowerForHeat } from "./power.js";

@@ -46,6 +46,19 @@ describe("an input log", () => {
     expect(log.events).toHaveLength(1);
   });
 
+  test("records what was done, however the caller later reuses the event", () => {
+    // An interface holding one "selected rack" object and turning it between
+    // placements must not rewrite the placements already made.
+    const tile = { type: "rack" as const, orientation: "north" as "north" | "east" };
+    const event = { at: 0, type: "place" as const, x: 1, y: 1, tile };
+    const log = createInputLog(1, [event]);
+
+    tile.orientation = "east";
+    event.x = 3;
+
+    expect(log.events).toStrictEqual([placeRack]);
+  });
+
   test("survives a JSON round-trip unchanged", () => {
     const log = createInputLog(7, [placeRack, rotateRack, removeRack]);
 
