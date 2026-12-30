@@ -48,12 +48,15 @@ const computeShare = (inletCelsius: number): number => {
  * Steps 5 and 6 of the tick: every rack reads its inlet and takes the output
  * share that temperature allows. A tile with no rack is left at full share.
  */
-export const throttleRacks = (state: SimulationState): readonly number[] =>
-  state.tiles.map((tile, index) =>
+export const throttleRacks = (
+  state: SimulationState,
+): Pick<SimulationState, "computeShares"> => ({
+  computeShares: state.tiles.map((tile, index) =>
     tile.type === "rack"
       ? computeShare(state.temperatures[inletIndex(state, index, tile.orientation)]!)
       : 1,
-  );
+  ),
+});
 
 const rackIndexAt = (state: SimulationState, x: number, y: number) => {
   const index = tileIndex(state, x, y);

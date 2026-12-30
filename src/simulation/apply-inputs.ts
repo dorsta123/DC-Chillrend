@@ -75,18 +75,19 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
 export const applyInputs = (
   state: SimulationState,
   log: InputLog,
-): SimulationState => {
+): Partial<SimulationState> => {
   const due = log.events.filter((event) => {
     assertTickStamp(event.at);
     return event.at === state.elapsedTicks;
   });
-  if (due.length === 0) return state;
+  if (due.length === 0) return {};
 
   const hall = {
-    ...state,
+    width: state.width,
+    height: state.height,
     tiles: [...state.tiles],
     computeShares: [...state.computeShares],
   };
   for (const event of due) applyEvent(hall, event);
-  return hall;
+  return { tiles: hall.tiles, computeShares: hall.computeShares };
 };

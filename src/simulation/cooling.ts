@@ -71,14 +71,7 @@ const reachedFrom = (
 };
 
 /** What step 2 did: the field it left, and the work each CRAH did to it. */
-interface Cooling {
-  readonly temperatures: readonly number[];
-  /**
-   * For each tile, the heat its CRAH took out this tick, as kilowatts of rack
-   * heat. Zero where there is no CRAH.
-   */
-  readonly heatRemovedKw: readonly number[];
-}
+type Cooling = Pick<SimulationState, "temperatures" | "heatRemovedKw">;
 
 /**
  * Every CRAH blowing cold into the hall for one tick (step 2, ADR-0004).

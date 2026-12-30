@@ -34,7 +34,9 @@ export const powerDrawAt = (
 ): number => powerDrawOf(state, tileIndex(state, x, y));
 
 /** The temperature field after every rack has exhausted into it for one tick. */
-export const addRackHeat = (state: SimulationState): readonly number[] => {
+export const addRackHeat = (
+  state: SimulationState,
+): Pick<SimulationState, "temperatures"> => {
   const temperatures = [...state.temperatures];
   state.tiles.forEach((tile, index) => {
     if (tile.type !== "rack") return;
@@ -43,5 +45,5 @@ export const addRackHeat = (state: SimulationState): readonly number[] => {
       temperatures[target]! +
       powerDrawOf(state, index) * HEAT_C_PER_TICK_PER_KW;
   });
-  return temperatures;
+  return { temperatures };
 };
