@@ -1,0 +1,243 @@
+import { describe, expect, test } from "vitest";
+import {
+  AMBIENT_TEMPERATURE_C,
+  ashraeBand,
+  createInputLog,
+  createSimulation,
+  inletTemperatureAt,
+  isThrottledAt,
+  outputShareAt,
+  powerDrawAt,
+  temperatureAt,
+  THROTTLE_THRESHOLD_C,
+  tick,
+} from "./index.js";
+import type { Placement, SimulationState } from "./index.js";
+
+const log = createInputLog(1);
+
+const after = (ticks: number, state: SimulationState): SimulationState => {
+  let next = state;
+  for (let i = 0; i < ticks; i += 1) next = tick(next, log);
+  return next;
+};
+
+const hall = (
+  width: number,
+  height: number,
+  placements: readonly Placement[],
+): SimulationState => createSimulation({ width, height, placements }, log);
+
+/** A rack with its inlet north, so it exhausts south. */
+const rack = (x: number, y: number, powerKw?: number): Placement => ({
+  x,
+  y,
+  tile: {
+    type: "rack",
+    orientation: "north",
+    ...(powerKw === undefined ? {} : { powerKw }),
+  },
+});
+
+/**
+ * Two identical racks in a column, both facing north: the tile between them is
+ * the upstream rack's exhaust and the downstream rack's inlet. They draw far
+ * more than an enterprise rack so that a small hall gets past 35 C.
+ */
+const noseToTail = (powerKw = 90): SimulationState =>
+  hall(5, 5, [rack(2, 1, powerKw), rack(2, 3, powerKw)]);
+const UPSTREAM = [2, 1] as const;
+const DOWNSTREAM = [2, 3] as const;
+
+describe("two racks nose-to-tail", () => {
+  test("throttle the downstream rack and not the upstream one", () => {
+    const state = after(600, noseToTail());
+
+    expect(isThrottledAt(state, ...DOWNSTREAM)).toBe(true);
+    expect(isThrottledAt(state, ...UPSTREAM)).toBe(false);
+  });
+});
+
+/** The same hall with every tile's air set to one temperature. */
+const soakedAt = (celsius: number, state: SimulationState): SimulationState => ({
+  ...state,
+  temperatures: state.temperatures.map(() => celsius),
+});
+
+/** Total heat in the hall above ambient, which diffusion cannot change. */
+const excess = (state: SimulationState): number =>
+  state.temperatures.reduce((sum, c) => sum + (c - AMBIENT_TEMPERATURE_C), 0);
+
+describe("a throttled rack", () => {
+  const lone = () => hall(5, 5, [rack(2, 2, 8)]);
+
+  test("draws less power", () => {
+    expect(powerDrawAt(lone(), 2, 2)).toBe(8);
+
+    // 45 C is past critical, where a rack is down to a quarter.
+    const throttled = tick(soakedAt(45, lone()), log);
+
+    expect(outputShareAt(throttled, 2, 2)).toBe(0.25);
+    expect(powerDrawAt(throttled, 2, 2)).toBe(2);
+  });
+
+  test("heats the hall less, in step with the power it draws", () => {
+    const throttled = tick(soakedAt(45, lone()), log);
+    const next = tick(throttled, log);
+
+    // Relaxation keeps 99 percent; undo it to see what the tick put in. A rack
+    // drawing 8 kW adds 0.15 C a tick, so one drawing 2 kW adds a quarter.
+    expect(excess(next) / 0.99 - excess(throttled)).toBeCloseTo(0.0375, 10);
+  });
+
+  test("is a property of racks only", () => {
+    expect(powerDrawAt(lone(), 0, 0)).toBe(0);
+    expect(isThrottledAt(tick(soakedAt(45, lone()), log), 2, 2)).toBe(true);
+    expect(() => outputShareAt(lone(), 0, 0)).toThrow(TypeError);
+  });
+});
+
+test("a throttled rack recovers once its inlet cools", () => {
+  const throttled = after(600, noseToTail());
+  expect(isThrottledAt(throttled, ...DOWNSTREAM)).toBe(true);
+
+  // The player removes the upstream rack; what it left behind has to disperse.
+  const cleared: SimulationState = {
+    ...throttled,
+    tiles: throttled.tiles.map((tile, index) =>
+      index === 1 * 5 + 2 ? { type: "empty" } : tile,
+    ),
+  };
+  const recovered = after(600, cleared);
+
+  expect(inletTemperatureAt(recovered, ...DOWNSTREAM)).toBeLessThan(
+    THROTTLE_THRESHOLD_C,
+  );
+  expect(outputShareAt(recovered, ...DOWNSTREAM)).toBe(1);
+  expect(powerDrawAt(recovered, ...DOWNSTREAM)).toBe(90);
+});
+
+describe("an inlet temperature", () => {
+  test.each([
+    [22, "recommended"],
+    [27, "recommended"],
+    [27.1, "allowable"],
+    [35, "allowable"],
+    [35.1, "throttling"],
+    [42, "throttling"],
+    [42.1, "critical"],
+  ] as const)("of %s C is in the %s band", (celsius, band) => {
+    expect(ashraeBand(celsius)).toBe(band);
+  });
+
+  // One rack in a hall soaked to one temperature. The tick relaxes the field by
+  // 1 percent toward 22 C before the rack reads it.
+  const shareAt = (inlet: number): number => {
+    const soaked = (inlet - AMBIENT_TEMPERATURE_C) / 0.99 + AMBIENT_TEMPERATURE_C;
+    const state = tick(soakedAt(soaked, hall(5, 5, [rack(2, 2, 0)])), log);
+    return outputShareAt(state, 2, 2);
+  };
+
+  test.each([
+    [27, 1],
+    [34.9, 1],
+    [38.5, 0.625],
+    [42, 0.25],
+    [60, 0.25],
+  ])("of %s C leaves a rack %s of its output", (inlet, share) => {
+    expect(shareAt(inlet)).toBeCloseTo(share, 10);
+  });
+});
+
+describe("the inlet of a rack", () => {
+  test.each([
+    { orientation: "north", x: 2, y: 1 },
+    { orientation: "east", x: 3, y: 2 },
+    { orientation: "south", x: 2, y: 3 },
+    { orientation: "west", x: 1, y: 2 },
+  ] as const)("oriented $orientation is ($x, $y)", ({ orientation, x, y }) => {
+    const state = hall(5, 5, [{ x: 2, y: 2, tile: { type: "rack", orientation } }]);
+    const marked = { ...state, temperatures: state.temperatures.map((_, i) => i) };
+
+    expect(inletTemperatureAt(marked, 2, 2)).toBe(temperatureAt(marked, x, y));
+  });
+
+  test("facing off the grid is the rack's own tile", () => {
+    const state = after(50, hall(5, 5, [rack(2, 0)]));
+
+    expect(inletTemperatureAt(state, 2, 0)).toBe(temperatureAt(state, 2, 0));
+    expect(inletTemperatureAt(state, 2, 0)).toBeGreaterThan(AMBIENT_TEMPERATURE_C);
+  });
+
+  test("facing an obstruction is the rack's own tile", () => {
+    // An obstruction stays at ambient for ever, so reading it would be free cold.
+    const state = after(
+      50,
+      hall(5, 5, [rack(2, 2), { x: 2, y: 1, tile: { type: "obstruction" } }]),
+    );
+
+    expect(inletTemperatureAt(state, 2, 2)).toBe(temperatureAt(state, 2, 2));
+  });
+});
+
+/** Every state from the first tick to the `ticks`th. */
+const history = (ticks: number, start: SimulationState): SimulationState[] => {
+  const states = [start];
+  for (let i = 0; i < ticks; i += 1) states.push(tick(states[i]!, log));
+  return states;
+};
+
+describe("throttling does not flap", () => {
+  /**
+   * Over a whole run from a cold start: the downstream rack starts throttling
+   * once and never stops, its share only ever falls, and by the end it has
+   * stopped moving. A rack alternating between states fails all three.
+   */
+  const expectSettled = (start: SimulationState, x: number, y: number) => {
+    const states = history(1000, start);
+    const throttled = states.map((state) => isThrottledAt(state, x, y));
+    const shares = states.map((state) => outputShareAt(state, x, y));
+
+    const changes = throttled.filter((now, i) => i > 0 && now !== throttled[i - 1]);
+    expect(changes).toEqual([true]);
+    const rises = shares.filter((now, i) => i > 0 && now > shares[i - 1]! + 1e-12);
+    expect(rises).toEqual([]);
+    const tail = shares.slice(-200);
+    expect(Math.max(...tail) - Math.min(...tail)).toBeLessThan(1e-3);
+  };
+
+  // Around 80 kW the downstream inlet of this hall settles just past 35 C.
+  test.each([78, 79, 80, 82, 85, 90, 120])(
+    "with two %s kW racks nose-to-tail",
+    (powerKw) => {
+      expectSettled(noseToTail(powerKw), ...DOWNSTREAM);
+    },
+  );
+
+  test("sits close to the threshold in the tightest of those layouts", () => {
+    const state = after(1000, noseToTail(78));
+
+    expect(inletTemperatureAt(state, ...DOWNSTREAM)).toBeGreaterThan(35);
+    expect(inletTemperatureAt(state, ...DOWNSTREAM)).toBeLessThan(35.5);
+  });
+
+  test("when a rack breathes the very tile it heats", () => {
+    // Boxed in front and back, the rack's own draw lands on its own inlet: the
+    // tightest feedback the hall can make.
+    const boxed = hall(3, 3, [
+      rack(1, 1, 120),
+      { x: 1, y: 0, tile: { type: "obstruction" } },
+      { x: 1, y: 2, tile: { type: "obstruction" } },
+    ]);
+
+    expectSettled(boxed, 1, 1);
+  });
+
+  test("and the throttle state round-trips mid-run", () => {
+    const state = after(300, noseToTail());
+    const restored: SimulationState = JSON.parse(JSON.stringify(state));
+
+    expect(restored.outputShares).toEqual(state.outputShares);
+    expect(after(100, restored)).toEqual(after(100, state));
+  });
+});

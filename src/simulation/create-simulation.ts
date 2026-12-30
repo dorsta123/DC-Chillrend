@@ -47,5 +47,15 @@ export const createSimulation = (
     AMBIENT_TEMPERATURE_C,
   );
 
-  return { width, height, tiles, temperatures, elapsedTicks: 0, seed: log.seed };
+  const outputShares = Array.from<number>({ length: width * height }).fill(1);
+
+  return {
+    width,
+    height,
+    tiles,
+    temperatures,
+    outputShares,
+    elapsedTicks: 0,
+    seed: log.seed,
+  };
 };
