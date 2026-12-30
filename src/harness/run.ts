@@ -8,7 +8,8 @@ import {
   createInputLog,
   createSimulation,
   inletTemperatureAt,
-  outputShareAt,
+  isThrottledAt,
+  computeShareAt,
   temperatureAt,
   tick,
   type SimulationState,
@@ -35,7 +36,7 @@ export interface Sample {
    */
   readonly changeC: number;
   readonly racksThrottled: number;
-  /** Mean output share of the racks, 1 being all of them unthrottled. */
+  /** Mean compute share of the racks, 1 being all of them unthrottled. */
   readonly computeShare: number | null;
   readonly itKw: number;
   readonly facilityKw: number;
@@ -79,7 +80,7 @@ const sampleOf = (
   watch: readonly Watch[],
 ): Sample => {
   const racks = rackTiles(state);
-  const shares = racks.map(({ x, y }) => outputShareAt(state, x, y));
+  const shares = racks.map(({ x, y }) => computeShareAt(state, x, y));
   return {
     tick: state.elapsedTicks,
     watchedC: watch.map(({ x, y }) => temperatureAt(state, x, y)),
@@ -91,7 +92,7 @@ const sampleOf = (
     changeC: Math.max(
       ...state.temperatures.map((c, i) => Math.abs(c - earlier[i]!)),
     ),
-    racksThrottled: shares.filter((share) => share < 1).length,
+    racksThrottled: racks.filter(({ x, y }) => isThrottledAt(state, x, y)).length,
     computeShare:
       racks.length === 0
         ? null

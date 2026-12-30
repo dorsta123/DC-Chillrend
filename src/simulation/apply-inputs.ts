@@ -1,13 +1,12 @@
-import { tileIndex } from "./grid.js";
-import { placeOnHall } from "./placement.js";
+import { tileIndex, type GridSize } from "./grid.js";
+import { assertTickStamp } from "./input-log.js";
+import { assertOrientationIsReal, placeOnHall } from "./placement.js";
 import type { InputEvent, InputLog, SimulationState, Tile } from "./types.js";
 
 /** The hall's mutable working copy while one tick's inputs are applied. */
-interface Draft {
-  readonly width: number;
-  readonly height: number;
+interface Draft extends GridSize {
   readonly tiles: Tile[];
-  readonly outputShares: number[];
+  readonly computeShares: number[];
 }
 
 /** The player can only put down or clear equipment, never the hall itself. */
@@ -29,7 +28,7 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
       if (!isEquipment(event.tile)) {
         throw new RangeError(`the player cannot place ${event.tile.type}`);
       }
-      hall.outputShares[placeOnHall(hall, hall.tiles, event)] = 1;
+      hall.computeShares[placeOnHall(hall, hall.tiles, event)] = 1;
       return;
     }
     case "rotate": {
@@ -40,6 +39,7 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
           `cannot rotate (${event.x}, ${event.y}): it holds ${tile.type}, not a rack`,
         );
       }
+      assertOrientationIsReal(event.orientation);
       hall.tiles[index] = { ...tile, orientation: event.orientation };
       return;
     }
@@ -52,7 +52,7 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
         );
       }
       hall.tiles[index] = { type: "empty" };
-      hall.outputShares[index] = 1;
+      hall.computeShares[index] = 1;
       return;
     }
     default: {
@@ -66,19 +66,26 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
  * The first stage of a tick: the player's inputs for this tick take effect, in
  * log order. The tick that advances `elapsedTicks` from N to N + 1 applies the
  * events stamped N, and no others, so each is applied exactly once.
+ *
+ * Every stamp in the log is checked, not only the ones due: a log built by hand
+ * or read back from storage may hold one that no tick would ever match.
  */
 export const applyInputs = (
   state: SimulationState,
   log: InputLog,
-): SimulationState => {
-  const due = log.events.filter((event) => event.at === state.elapsedTicks);
-  if (due.length === 0) return state;
+): Partial<SimulationState> => {
+  const due = log.events.filter((event) => {
+    assertTickStamp(event.at);
+    return event.at === state.elapsedTicks;
+  });
+  if (due.length === 0) return {};
 
   const hall = {
-    ...state,
+    width: state.width,
+    height: state.height,
     tiles: [...state.tiles],
-    outputShares: [...state.outputShares],
+    computeShares: [...state.computeShares],
   };
   for (const event of due) applyEvent(hall, event);
-  return hall;
+  return { tiles: hall.tiles, computeShares: hall.computeShares };
 };

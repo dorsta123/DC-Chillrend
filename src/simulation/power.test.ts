@@ -6,7 +6,7 @@ import {
   createInputLog,
   createSimulation,
   heatRemovedAt,
-  outputShareAt,
+  computeShareAt,
   tick,
 } from "./index.js";
 import type { Placement, SimulationState } from "./index.js";
@@ -187,9 +187,9 @@ describe("an air-cooled hall", () => {
   });
 
   test("is graded down for over-cooling", () => {
-    const wall = Array.from({ length: 8 }, (_, x) => [crah(x, 0), crah(x, 6)]);
+    const sixteenCrahs = Array.from({ length: 8 }, (_, x) => [crah(x, 0), crah(x, 6)]);
 
-    expect(after(1000, hotAisle(4, wall.flat())).pue).toBeGreaterThan(
+    expect(after(1000, hotAisle(4, sixteenCrahs.flat())).pue).toBeGreaterThan(
       after(1000, hotAisle(4, fourCrahs)).pue! + 0.02,
     );
   });
@@ -218,7 +218,7 @@ describe("a throttled rack and PUE", () => {
       600,
       hall(5, 5, [rack(2, 1, 90), rack(2, 3, 90)]),
     );
-    const share = outputShareAt(state, 2, 3);
+    const share = computeShareAt(state, 2, 3);
 
     expect(share).toBeLessThan(1);
     expect(state.itPowerKw).toBeCloseTo(90 + 90 * share, 10);

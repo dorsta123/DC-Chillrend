@@ -6,7 +6,7 @@ import type { SimulationState } from "./types.js";
 /**
  * Energy of the chilled-water plant and of power distribution losses, as a
  * share of IT power: both grow with what the racks draw. The plant is not
- * modelled (ADR-0006), only paid for here. Set so that a well-loaded hall
+ * modelled (ADR-0006), only paid for here. Set so that a busy hall
  * bottoms out near the 1.2 that chilled water is cited at.
  */
 const PLANT_SHARE_OF_IT = 0.18;
@@ -39,8 +39,8 @@ const CRAH_RATED_FAN_KW = 5;
  * must not depend on which one ran it (ADR-0005).
  */
 export const crahPowerForHeat = (heatKw: number): number => {
-  const load = heatKw / CRAH_CAPACITY_KW;
-  return CRAH_STANDING_KW + CRAH_RATED_FAN_KW * (load * load * load);
+  const capacityFraction = heatKw / CRAH_CAPACITY_KW;
+  return CRAH_STANDING_KW + CRAH_RATED_FAN_KW * (capacityFraction * capacityFraction * capacityFraction);
 };
 
 /** What the tile at `(x, y)` draws as a CRAH. Zero where there is none. */
@@ -61,7 +61,7 @@ type PowerAccount = Pick<
   "itPowerKw" | "facilityPowerKw" | "pue"
 >;
 
-/** Step 7 of the tick: what the hall is drawing, and how efficiently. */
+/** Step 7 of the tick: what the hall is drawing, and its PUE. */
 export const accountPower = (state: SimulationState): PowerAccount => {
   let itPowerKw = 0;
   let coolingKw = 0;
@@ -78,7 +78,7 @@ export const accountPower = (state: SimulationState): PowerAccount => {
   return {
     itPowerKw,
     facilityPowerKw,
-    // With no IT load there is no ratio. Null says so, and survives JSON,
+    // With no IT power there is no ratio. Null says so, and survives JSON,
     // which would silently turn Infinity or NaN into null anyway.
     pue: itPowerKw > 0 ? facilityPowerKw / itPowerKw : null,
   };

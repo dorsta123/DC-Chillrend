@@ -82,7 +82,8 @@ describe("running a scenario", () => {
   });
 
   test("notes when a rack first throttles and the hall first turns critical", () => {
-    // 200 kW in one tile: far past anything a level holds, so both happen.
+    // 200 kW in one tile: far past anything a level holds, so both happen. It
+    // compensates for the untuned thermal model (#10).
     const [run] = runScenario(
       scenario({ variants: [{ name: "furnace", floor: ["...", ".v.", "..."], rackKw: 200 }], watch: [] }),
     );

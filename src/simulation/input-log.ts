@@ -9,10 +9,17 @@ const record = (event: InputEvent): InputEvent =>
     ? { ...event, tile: { ...event.tile } }
     : { ...event };
 
+/** Any other stamp matches no tick, so the input would be silently lost. */
+export const assertTickStamp = (at: number): void => {
+  if (!Number.isInteger(at) || at < 0) {
+    throw new RangeError(`an input cannot happen on tick ${at}`);
+  }
+};
+
 /**
- * An input log with an explicit seed and its events in tick order. Ticks and
- * ordering are checked once here rather than on every tick, so the rest of the simulation
- * can take it as given.
+ * An input log with an explicit seed and its events in tick order. Ordering is
+ * checked here and again by `replay`, but not by `tick`. Stamps are checked by
+ * `tick` as well, because a bad one there would drop an input in silence.
  */
 export const createInputLog = (
   seed: number,
@@ -22,10 +29,7 @@ export const createInputLog = (
     throw new TypeError(`seed must be an integer, got ${seed}`);
   }
   events.forEach((event, index) => {
-    // Any other stamp matches no tick, so the input would be silently lost.
-    if (!Number.isInteger(event.at) || event.at < 0) {
-      throw new RangeError(`an input cannot happen on tick ${event.at}`);
-    }
+    assertTickStamp(event.at);
     const previous = events[index - 1];
     if (previous !== undefined && event.at < previous.at) {
       throw new RangeError(

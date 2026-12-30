@@ -13,6 +13,8 @@ import type {
   SimulationState,
 } from "./index.js";
 
+// The 120 kW and 40 kW racks here are far past any real one. They compensate for
+// the untuned thermal model (#10), so that the attempt reaches throttling.
 const config: SimulationConfig = {
   width: 6,
   height: 7,
@@ -127,7 +129,7 @@ describe("an attempt altered by one event", () => {
   test.each<[string, readonly InputEvent[]]>([
     ["a placement moved to another tile", amend(0, { x: 0 })],
     ["a CRAH moved to another tile", amend(2, { y: 3 })],
-    ["a rack placed facing another way", amend(0, { tile: { type: "rack", orientation: "east", powerKw: 40 } })],
+    ["a rack placed in another orientation", amend(0, { tile: { type: "rack", orientation: "east", powerKw: 40 } })],
     ["a rack of another draw", amend(1, { tile: { type: "rack", orientation: "north", powerKw: 39 } })],
     ["a CRAH where a rack was", amend(3, { tile: { type: "crah" } })],
     ["a rotation to another orientation", amend(4, { orientation: "west" })],

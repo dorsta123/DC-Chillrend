@@ -13,13 +13,17 @@ import { runScenario, type Run, type Sample } from "./run.js";
 import type { Scenario } from "./scenario.js";
 
 /**
- * A level runs 2 to 3 minutes: these are 10 s in, then 1, 2 and 3 minutes, the
- * points at which the question "has it settled yet" is asked (issue #10).
+ * 10 s in, then the close of each level's SLA window, L1 to L4: 60, 90, 120 and
+ * 150 s (`docs/DECISIONS.md` section 2). Whether the hall has done anything by
+ * then is the question issue #10 asks.
  */
-const CHECKPOINT_TICKS = [100, 600, 1200, 1800];
+const CHECKPOINT_TICKS = [100, 600, 900, 1200, 1500];
 
-/** The checkpoints at which the comparison also says how fast things move. */
-const CHANGE_TICKS = [600, 1200];
+/** The longest SLA window. Nothing after it happens while a player is playing. */
+const LONGEST_WINDOW_TICKS = 1500;
+
+/** The shortest and longest windows, where the comparison also says how fast things move. */
+const CHANGE_TICKS = [600, LONGEST_WINDOW_TICKS];
 
 const celsius = (value: number | null): string =>
   value === null ? "-" : value.toFixed(1);
@@ -55,7 +59,9 @@ const comparison = (runs: readonly Run[], ticks: number): string[] => {
     [
       "variant",
       "racks",
-      ...peakTicks.map((t) => `peak@${t}`),
+      ...peakTicks.map((t) =>
+        t > LONGEST_WINDOW_TICKS ? `peak@${t} (beyond a level)` : `peak@${t}`,
+      ),
       ...changeTicks.map((t) => `d10s@${t}`),
       "inlet",
       "PUE",
@@ -139,7 +145,15 @@ export const report = (
       scenario.title,
       `${ticks} ticks (${seconds} s). Temperatures in C. d10s: the most any tile moved in the preceding 10 s.`,
     ],
-    ["Comparison (inlet, PUE and kW at the end; throttles, >35 C, >42 C: the first tick it happened)", ...comparison(runs, ticks)],
+    [
+      "Comparison (inlet, PUE and kW at the end of the run; throttles, >35 C, >42 C: the first tick it happened)",
+      ...(ticks > LONGEST_WINDOW_TICKS
+        ? [
+            `No level lasts past tick ${LONGEST_WINDOW_TICKS}. Later figures are there to show where the hall settles.`,
+          ]
+        : []),
+      ...comparison(runs, ticks),
+    ],
     ...(summaryOnly
       ? []
       : runs.map((run) => [`== ${run.name}`, ...trace(run, scenario)])),

@@ -1,5 +1,5 @@
-import { tileIndex, type GridSize } from "./grid.js";
-import type { SimulationState, Tile } from "./types.js";
+import { tileIndex } from "./grid.js";
+import type { SimulationState } from "./types.js";
 
 /**
  * The baseline a tile relaxes toward when neither heated nor cooled
@@ -36,10 +36,9 @@ const DIFFUSION_PER_FACE = 1 / 8;
  * stop one tile crossing ambient as its neighbours share uneven heat back to it.
  */
 export const diffuse = (
-  grid: GridSize,
-  tiles: readonly Tile[],
-  temperatures: readonly number[],
-): number[] => {
+  state: SimulationState,
+): Pick<SimulationState, "temperatures"> => {
+  const { tiles, temperatures } = state;
   const next = [...temperatures];
 
   const exchange = (a: number, b: number): void => {
@@ -52,14 +51,14 @@ export const diffuse = (
   };
 
   // Each face once: every tile's east and south side, where there is one.
-  for (let y = 0; y < grid.height; y += 1) {
-    for (let x = 0; x < grid.width; x += 1) {
-      const here = tileIndex(grid, x, y);
-      if (x + 1 < grid.width) exchange(here, tileIndex(grid, x + 1, y));
-      if (y + 1 < grid.height) exchange(here, tileIndex(grid, x, y + 1));
+  for (let y = 0; y < state.height; y += 1) {
+    for (let x = 0; x < state.width; x += 1) {
+      const here = tileIndex(state, x, y);
+      if (x + 1 < state.width) exchange(here, tileIndex(state, x + 1, y));
+      if (y + 1 < state.height) exchange(here, tileIndex(state, x, y + 1));
     }
   }
-  return next;
+  return { temperatures: next };
 };
 
 /**
@@ -70,13 +69,14 @@ const RELAXATION_PER_TICK = 0.01;
 
 /** Step 4 of the tick: every tile drifts a little way back toward ambient. */
 export const relaxTowardAmbient = (
-  temperatures: readonly number[],
-): number[] =>
-  temperatures.map(
+  state: SimulationState,
+): Pick<SimulationState, "temperatures"> => ({
+  temperatures: state.temperatures.map(
     (celsius) =>
       AMBIENT_TEMPERATURE_C +
       (celsius - AMBIENT_TEMPERATURE_C) * (1 - RELAXATION_PER_TICK),
-  );
+  ),
+});
 
 /** The temperature of the tile at `(x, y)`, in degrees Celsius. */
 export const temperatureAt = (

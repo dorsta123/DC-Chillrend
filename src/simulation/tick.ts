@@ -18,16 +18,11 @@ export const elapsedSeconds = (
 ): number => state.elapsedTicks * TICK_DURATION_SECONDS;
 
 /**
- * One stage of a tick: the hall before, the hall after. Every stage takes the
- * log, because reading the player's inputs is itself a stage; the stages that
- * only move heat around ignore it.
+ * One stage of a tick: the hall as it stands, and the parts of it the stage
+ * changes. Every stage is given the log, because reading the player's inputs is
+ * itself a stage; the stages that only move heat around ignore it.
  */
-type Step = (state: SimulationState, log: InputLog) => SimulationState;
-
-const withTemperatures = (
-  state: SimulationState,
-  temperatures: readonly number[],
-): SimulationState => ({ ...state, temperatures });
+type Step = (state: SimulationState, log: InputLog) => Partial<SimulationState>;
 
 /**
  * The stages of a tick, in the order `docs/DECISIONS.md` section 6 fixes. The
@@ -43,17 +38,17 @@ const STEPS: readonly Step[] = [
   // The inputs stamped with this tick take effect
   applyInputs,
   // 1. Each rack adds heat to its exhaust tile, scaled by current power draw
-  (state) => withTemperatures(state, addRackHeat(state)),
+  addRackHeat,
   // 2. Each CRAH injects cold into nearby tiles, falling off with distance
-  (state) => ({ ...state, ...addCrahCooling(state) }),
+  addCrahCooling,
   // 3. Temperature diffuses toward the four-neighbour average
-  (state) => withTemperatures(state, diffuse(state, state.tiles, state.temperatures)),
+  diffuse,
   // 4. Slow relaxation toward ambient
-  (state) => withTemperatures(state, relaxTowardAmbient(state.temperatures)),
+  relaxTowardAmbient,
   // 5 and 6. Each rack reads its inlet, and one over threshold throttles
-  (state) => ({ ...state, outputShares: throttleRacks(state) }),
+  throttleRacks,
   // 7. Power is accounted: IT, then cooling and overhead on top, then PUE
-  (state) => ({ ...state, ...accountPower(state) }),
+  accountPower,
 ];
 
 /**
@@ -68,6 +63,9 @@ export const tick = (state: SimulationState, log: InputLog): SimulationState => 
     );
   }
 
-  const settled = STEPS.reduce((hall, step) => step(hall, log), state);
+  const settled = STEPS.reduce<SimulationState>(
+    (hall, step) => ({ ...hall, ...step(hall, log) }),
+    state,
+  );
   return { ...settled, elapsedTicks: settled.elapsedTicks + 1 };
 };

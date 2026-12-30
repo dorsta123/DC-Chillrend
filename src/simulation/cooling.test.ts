@@ -155,9 +155,9 @@ describe("obstructions and cold air", () => {
     tile: { type: "obstruction" },
   });
 
-  test("never let it through a wall", () => {
-    const wall = [column(2, 0), column(2, 1), column(2, 2)];
-    const state = heatedTo(32, hall(5, 3, [...wall, crah(1, 1)]));
+  test("never let it through a line of columns", () => {
+    const columns = [column(2, 0), column(2, 1), column(2, 2)];
+    const state = heatedTo(32, hall(5, 3, [...columns, crah(1, 1)]));
 
     const next = tick(state, log);
 

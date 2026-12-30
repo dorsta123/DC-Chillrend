@@ -4,7 +4,9 @@
  * (ADR-0005). Terms follow `CONTEXT.md` and must not be renamed casually.
  */
 
-/** The direction a rack faces: the side its {@link Inlet} is on. */
+import type { GridSize } from "./grid.js";
+
+/** The direction a rack faces: the side its inlet is on. */
 export type Orientation = "north" | "east" | "south" | "west";
 
 /** A tile with nothing on it. */
@@ -19,7 +21,7 @@ export interface EmptyTile {
 export interface Rack {
   readonly type: "rack";
   readonly orientation: Orientation;
-  /** Rated draw at full output, in kilowatts. Omitted means `RACK_POWER_KW`. */
+  /** Rated draw at full compute, in kilowatts. Omitted means `RACK_POWER_KW`. */
   readonly powerKw?: number;
 }
 
@@ -47,11 +49,7 @@ export type Tile = EmptyTile | Rack | Crah | Obstruction;
  * The whole simulation, as flat serializable data. Survives a JSON round-trip
  * unchanged, which is what makes persistence and replay nearly free.
  */
-export interface SimulationState {
-  /** Tiles across the hall. Never hardcoded: levels choose the grid size. */
-  readonly width: number;
-  /** Tiles down the hall. */
-  readonly height: number;
+export interface SimulationState extends GridSize {
   /** `width * height` tiles in row-major order; index with `tileIndex`. */
   readonly tiles: readonly Tile[];
   /**
@@ -64,10 +62,10 @@ export interface SimulationState {
   /**
    * The throttle state: for each tile, in the same row-major order, the share
    * of full compute and power draw its rack is delivering, from 1 (unthrottled)
-   * down to `MIN_OUTPUT_SHARE`. Set from the inlet at the end of a tick and
+   * down to `MIN_COMPUTE_SHARE`. Set from the inlet at the end of a tick and
    * drawn on by the next. Always 1 where there is no rack.
    */
-  readonly outputShares: readonly number[];
+  readonly computeShares: readonly number[];
   /**
    * For each tile, in the same row-major order, the heat its CRAH removed in
    * the last tick, as kilowatts of rack heat. Zero where there is no CRAH.
@@ -100,9 +98,7 @@ export interface Placement extends Coordinate {
 }
 
 /** How a hall is laid out before the first tick. */
-export interface SimulationConfig {
-  readonly width: number;
-  readonly height: number;
+export interface SimulationConfig extends GridSize {
   /**
    * Equipment present from the start: obstructions on every level from L2, and
    * racks or CRAHs on retrofit levels. Omitted means an empty hall.
@@ -146,6 +142,9 @@ export type InputEvent = PlaceEvent | RotateEvent | RemoveEvent;
 export interface InputLog {
   /** Explicit, so a replay is never at the mercy of an ambient random source. */
   readonly seed: number;
-  /** Non-decreasing in `at`. Guaranteed by `createInputLog`. */
+  /**
+   * Whole, non-negative ticks, non-decreasing. `createInputLog` and `replay`
+   * check both; `tick` refuses a bad stamp but takes the order as given.
+   */
   readonly events: readonly InputEvent[];
 }
