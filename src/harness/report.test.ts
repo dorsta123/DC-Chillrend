@@ -59,6 +59,17 @@ describe("a report", () => {
     expect(cells(rows[0]!)).toContain("never");
   });
 
+  test("marks what comes after the longest SLA window as beyond a level", () => {
+    const long = report({ ...scenario, ticks: 1800 }, { summaryOnly: true });
+    const [, note, header] = section(long, "Comparison");
+
+    expect(note).toContain("No level lasts past tick 1500");
+    expect(cells(header!).filter((cell) => cell.startsWith("peak@"))).toEqual([
+      "peak@100", "peak@600", "peak@900", "peak@1200", "peak@1500",
+      "peak@1800 (beyond a level)",
+    ]);
+  });
+
   test("can leave the traces out, for the comparison alone", () => {
     const brief = report(scenario, { summaryOnly: true });
 
