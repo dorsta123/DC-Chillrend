@@ -11,7 +11,7 @@ decision log and `docs/adr/` for decisions that carry lock-in.
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues in `dorsta123/DC-Chllrend`, managed with
+Issues and specs live as GitHub issues in `dorsta123/DC-Chillrend`, managed with
 the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels

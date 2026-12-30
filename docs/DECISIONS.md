@@ -1,6 +1,6 @@
 # Decision Log
 
-Decisions settled during project design, 2026-12-29/30. Decisions that carry
+Decisions settled during project design, 2026-12-29/31. Decisions that carry
 lock-in also have an ADR in `adr/`; everything else lives here.
 
 Open items are listed at the bottom.
@@ -141,18 +141,25 @@ ratio.
 
 | | |
 |---|---|
-| Stack | TypeScript, canvas, Vite |
+| Stack | TypeScript, Vite, Svelte 5 with runes, Canvas 2D, Vitest |
+| Framework | Svelte, no SvelteKit. React rejected (ADR-0008) |
+| Rendering | DOM for objects, canvas for the temperature field (ADR-0007) |
 | Tick | Fixed timestep ~10 Hz, decoupled from render (ADR-0005) |
 | Simulation | Deterministic, event-sourced, replayable (ADR-0005) |
-| Levels | Data, not code |
+| Sim/UI boundary | The simulation never imports the interface; input arrives as events (ADR-0009) |
+| Threading | Main thread. Worker only if visible fast-forward is built (ADR-0009) |
+| Levels | TypeScript modules; every field JSON-compatible except `objective` (ADR-0010) |
 | Grid | Parameterised, runtime-sized typed arrays - no hardcoded dimensions |
 | State | Two layers: simulation state, and profile state for unlocks and best PUE |
 | Seams | Three only: objective, demand, level config |
-| Not doing | Entity-component system, plugin architecture, renderer abstraction, procedural generator |
+| Not doing | Entity-component system, plugin architecture, renderer abstraction, procedural generator, game engine |
+| Persistence | Local browser storage for progress. No IndexedDB (ADR-0011) |
+| Telemetry | Finished attempts upload their input log; consent stated in the UI (ADR-0011) |
 | Mobile | PWA; `touch-action: none`; devicePixelRatio handled from day one |
 | Browser targets | Modern mobile Safari and Chrome. Test iOS Safari early |
 | Hosting | Vercel free tier |
 | Analytics | PostHog free tier, chosen for session replay |
+| Line endings | `.gitattributes` enforces LF |
 | Language | English only |
 | Audio | Not decided |
 
@@ -196,3 +203,6 @@ why - are the product-management evidence.
 ## Open items
 
 - **Audio.** Deferred; to be added later.
+- **Heat field colouring.** Smooth gradient, discrete ASHRAE bands, or a
+  gradient with one contour drawn at the critical threshold. The contour variant
+  is preferred; settle it when the visualisation is built (ADR-0007).
