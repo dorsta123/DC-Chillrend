@@ -1,3 +1,4 @@
+import { addRackHeat } from "./heat.js";
 import type { InputLog, SimulationState } from "./types.js";
 
 /**
@@ -26,5 +27,9 @@ export const tick = (state: SimulationState, log: InputLog): SimulationState => 
       `this log has seed ${log.seed}, but the state was started with seed ${state.seed}`,
     );
   }
-  return { ...state, elapsedTicks: state.elapsedTicks + 1 };
+  return {
+    ...state,
+    temperatures: addRackHeat(state),
+    elapsedTicks: state.elapsedTicks + 1,
+  };
 };
