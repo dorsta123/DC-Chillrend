@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  AMBIENT_TEMPERATURE_C,
   createInputLog,
   createSimulation,
   temperatureAt,
@@ -15,11 +16,31 @@ const run = (placements: readonly Placement[], ticks = 1): SimulationState => {
   return state;
 };
 
-/** Every tile the run has lifted above ambient. */
-const heated = (state: SimulationState) =>
-  state.temperatures.flatMap((c, i) =>
-    c > 22 ? [{ x: i % state.width, y: Math.floor(i / state.width) }] : [],
-  );
+/**
+ * Total heat in the hall above ambient.
+ *
+ * This is the measure these tests assert on, because diffusion only moves heat
+ * between tiles and never creates or destroys it. A per-tile figure would pin
+ * this suite to whatever the diffusion coefficient happens to be; the total
+ * does not care how the heat is spread, only how much of it a rack produced.
+ */
+const excess = (state: SimulationState): number =>
+  state.temperatures.reduce((sum, c) => sum + (c - AMBIENT_TEMPERATURE_C), 0);
+
+/**
+ * Where the hall is hottest. Which tile a rack heats is the behaviour under
+ * test; after diffusion its neighbours are warm too, but the tile the rack
+ * exhausts into stays the peak.
+ */
+const hottest = (state: SimulationState) => {
+  const peak = state.temperatures.indexOf(Math.max(...state.temperatures));
+  return { x: peak % state.width, y: Math.floor(peak / state.width) };
+};
+
+/** Heat one 8 kW rack puts into the hall in one tick, before anything sheds it. */
+const ONE_RACK_TICK_C = 0.15;
+/** Relaxation sheds 1 percent of the excess on the tick that produced it. */
+const AFTER_RELAXATION = 0.99;
 
 describe("a single rack on an otherwise empty floor", () => {
   // Orientation north: the inlet is north of the rack, the exhaust south.
@@ -29,9 +50,23 @@ describe("a single rack on an otherwise empty floor", () => {
     tile: { type: "rack", orientation: "north" },
   };
 
-  test("raises its exhaust tile above ambient", () => {
-    // 22 C ambient plus 0.15 C per tick from an 8 kW rack.
-    expect(temperatureAt(run([rack]), 2, 3)).toBeCloseTo(22.15, 10);
+  test("makes its exhaust tile the hottest tile on the floor", () => {
+    const state = run([rack]);
+    expect(hottest(state)).toEqual({ x: 2, y: 3 });
+    expect(temperatureAt(state, 2, 3)).toBeGreaterThan(AMBIENT_TEMPERATURE_C);
+  });
+
+  test("puts one tick of its heat into the hall", () => {
+    expect(excess(run([rack]))).toBeCloseTo(ONE_RACK_TICK_C * AFTER_RELAXATION, 10);
+  });
+
+  test("leaves its inlet cooler than its exhaust", () => {
+    // Not "at ambient": heat diffuses back round to the inlet, and that
+    // recirculation is the behaviour the game is about. What must hold is the
+    // gradient - a rack never inhales air hotter than it exhales.
+    const state = run([rack], 50);
+    expect(temperatureAt(state, 2, 1)).toBeLessThan(temperatureAt(state, 2, 3));
+    expect(temperatureAt(state, 2, 1)).toBeGreaterThan(AMBIENT_TEMPERATURE_C);
   });
 });
 
@@ -41,13 +76,16 @@ describe("power draw", () => {
     y: 2,
     tile: { type: "rack", orientation: "north", powerKw },
   });
-  const added = (powerKw: number) =>
-    temperatureAt(run([rackDrawing(powerKw)]), 2, 3) - 22;
 
-  test("doubling it doubles the heat added per tick", () => {
-    expect(added(4)).toBeCloseTo(0.075, 10);
-    expect(added(8)).toBeCloseTo(0.15, 10);
-    expect(added(16)).toBeCloseTo(0.3, 10);
+  test("scales the heat added per tick linearly", () => {
+    const perKw = (ONE_RACK_TICK_C / 8) * AFTER_RELAXATION;
+    expect(excess(run([rackDrawing(4)]))).toBeCloseTo(4 * perKw, 10);
+    expect(excess(run([rackDrawing(8)]))).toBeCloseTo(8 * perKw, 10);
+    expect(excess(run([rackDrawing(16)]))).toBeCloseTo(16 * perKw, 10);
+  });
+
+  test("of zero adds no heat at all", () => {
+    expect(excess(run([rackDrawing(0)], 20))).toBeCloseTo(0, 10);
   });
 
   test("survives a JSON round-trip with the rack it belongs to", () => {
@@ -71,31 +109,23 @@ describe("rotating a rack", () => {
     { orientation: "south", x: 2, y: 1 },
     { orientation: "west", x: 3, y: 2 },
   ] as const)(
-    "with its inlet $orientation heats ($x, $y) and nothing else",
+    "with its inlet $orientation makes ($x, $y) the hottest tile",
     ({ orientation, x, y }) => {
       const state = run([{ x: 2, y: 2, tile: { type: "rack", orientation } }]);
 
-      expect(heated(state)).toEqual([{ x, y }]);
+      expect(hottest(state)).toEqual({ x, y });
     },
   );
 });
 
-test("a rack's inlet tile stays at ambient", () => {
-  const state = run(
-    [{ x: 2, y: 2, tile: { type: "rack", orientation: "north" } }],
-    20,
-  );
+test("heat builds while a rack runs, and relaxation keeps it finite", () => {
+  const hall = (ticks: number) =>
+    excess(run([{ x: 2, y: 2, tile: { type: "rack", orientation: "north" } }], ticks));
 
-  expect(temperatureAt(state, 2, 1)).toBe(22);
-});
-
-test("heat accumulates tick after tick, since nothing cools yet", () => {
-  const state = run(
-    [{ x: 2, y: 2, tile: { type: "rack", orientation: "north" } }],
-    100,
-  );
-
-  expect(temperatureAt(state, 2, 3)).toBeCloseTo(37, 8);
+  // Rising, because nothing cools the hall yet.
+  expect(hall(100)).toBeGreaterThan(hall(10));
+  // But below 100 ticks of undiminished heat: relaxation is doing work.
+  expect(hall(100)).toBeLessThan(100 * ONE_RACK_TICK_C);
 });
 
 test("two racks exhausting into one tile both heat it", () => {
@@ -105,7 +135,8 @@ test("two racks exhausting into one tile both heat it", () => {
     { x: 2, y: 3, tile: { type: "rack", orientation: "south" } },
   ]);
 
-  expect(temperatureAt(state, 2, 2)).toBeCloseTo(22.3, 10);
+  expect(hottest(state)).toEqual({ x: 2, y: 2 });
+  expect(excess(state)).toBeCloseTo(2 * ONE_RACK_TICK_C * AFTER_RELAXATION, 10);
 });
 
 describe("a rack whose exhaust is blocked", () => {
@@ -120,8 +151,9 @@ describe("a rack whose exhaust is blocked", () => {
     ({ orientation, x, y }) => {
       const state = run([{ x, y, tile: { type: "rack", orientation } }]);
 
-      expect(heated(state)).toEqual([{ x, y }]);
-      expect(temperatureAt(state, x, y)).toBeCloseTo(22.15, 10);
+      expect(hottest(state)).toEqual({ x, y });
+      // Kept, not discarded: backing a rack against a wall is never free cooling.
+      expect(excess(state)).toBeCloseTo(ONE_RACK_TICK_C * AFTER_RELAXATION, 10);
     },
   );
 
@@ -131,7 +163,8 @@ describe("a rack whose exhaust is blocked", () => {
       { x: 2, y: 3, tile: { type: "obstruction" } },
     ]);
 
-    expect(heated(state)).toEqual([{ x: 2, y: 2 }]);
+    expect(hottest(state)).toEqual({ x: 2, y: 2 });
+    expect(excess(state)).toBeCloseTo(ONE_RACK_TICK_C * AFTER_RELAXATION, 10);
   });
 
   test.each([
@@ -143,6 +176,6 @@ describe("a rack whose exhaust is blocked", () => {
       { x: 2, y: 3, tile },
     ]);
 
-    expect(heated(state)).toEqual([{ x: 2, y: 3 }]);
+    expect(hottest(state)).toEqual({ x: 2, y: 3 });
   });
 });

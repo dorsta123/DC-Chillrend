@@ -1,4 +1,5 @@
 import { addRackHeat } from "./heat.js";
+import { diffuse, relaxTowardAmbient } from "./temperature.js";
 import type { InputLog, SimulationState } from "./types.js";
 
 /**
@@ -13,13 +14,40 @@ export const elapsedSeconds = (
 ): number => state.elapsedTicks * TICK_DURATION_SECONDS;
 
 /**
+ * One stage of a tick: the hall before, the hall after. Every stage takes the
+ * log, because reading the player's inputs is itself a stage; the stages that
+ * only move heat around ignore it.
+ */
+type Step = (state: SimulationState, log: InputLog) => SimulationState;
+
+const withTemperatures = (
+  state: SimulationState,
+  temperatures: readonly number[],
+): SimulationState => ({ ...state, temperatures });
+
+/**
+ * The stages of a tick, in the order `docs/DECISIONS.md` section 6 fixes. The
+ * order is the physics: heat is produced, then cooling fights it, then the
+ * field spreads what is left, and only then does anything read a temperature.
+ * Shuffling these lines changes the simulation.
+ *
+ * Steps still to come, each in its own ticket: applying the player's inputs
+ * ahead of everything, CRAH cooling between heat and diffusion, and inlet
+ * reading, throttling and power accounting after relaxation.
+ */
+const STEPS: readonly Step[] = [
+  // 1. Each rack adds heat to its exhaust tile, scaled by current power draw
+  (state) => withTemperatures(state, addRackHeat(state)),
+  // 3. Temperature diffuses toward the four-neighbour average
+  (state) => withTemperatures(state, diffuse(state, state.tiles, state.temperatures)),
+  // 4. Slow relaxation toward ambient
+  (state) => withTemperatures(state, relaxTowardAmbient(state.temperatures)),
+];
+
+/**
  * Advance the hall by one fixed timestep. A pure function of state plus the
  * input log: the same pair always yields the same next state, which is what
  * makes a recorded session replayable (ADR-0005).
- *
- * Today it only advances time. Each later behaviour - heat, diffusion, cooling,
- * throttling, power - is added here as one more step, in the order given by
- * `docs/DECISIONS.md` section 6.
  */
 export const tick = (state: SimulationState, log: InputLog): SimulationState => {
   if (log.seed !== state.seed) {
@@ -27,9 +55,7 @@ export const tick = (state: SimulationState, log: InputLog): SimulationState => 
       `this log has seed ${log.seed}, but the state was started with seed ${state.seed}`,
     );
   }
-  return {
-    ...state,
-    temperatures: addRackHeat(state),
-    elapsedTicks: state.elapsedTicks + 1,
-  };
+
+  const settled = STEPS.reduce((hall, step) => step(hall, log), state);
+  return { ...settled, elapsedTicks: settled.elapsedTicks + 1 };
 };
