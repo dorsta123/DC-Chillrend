@@ -181,6 +181,7 @@ describe("several events on one tick", () => {
 describe("a rack placed where a throttled one was removed", () => {
   test("starts at full compute, not on the old rack's throttle share", () => {
     // A 1x1 hall: the rack heats and breathes its own tile, so it soon throttles.
+    // 200 kW compensates for the untuned thermal model (#10).
     const hot: Placement = { x: 0, y: 0, tile: { ...rack, powerKw: 200 } };
     const swap: readonly InputEvent[] = [
       { at: 10, type: "remove", x: 0, y: 0 },

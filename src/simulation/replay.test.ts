@@ -13,6 +13,8 @@ import type {
   SimulationState,
 } from "./index.js";
 
+// The 120 kW and 40 kW racks here are far past any real one. They compensate for
+// the untuned thermal model (#10), so that the attempt reaches throttling.
 const config: SimulationConfig = {
   width: 6,
   height: 7,

@@ -42,7 +42,9 @@ const rack = (x: number, y: number, powerKw?: number): Placement => ({
 /**
  * Two identical racks in a column, both oriented north: the tile between them is
  * the upstream rack's exhaust and the downstream rack's inlet. They draw far
- * more than an enterprise rack so that a small hall gets past 35 C.
+ * more than an enterprise rack so that a small hall gets past 35 C. That, and
+ * every 78 to 120 kW figure passed here, compensates for the untuned thermal
+ * model (#10).
  */
 const noseToTail = (powerKw = 90): SimulationState =>
   hall(5, 5, [rack(2, 1, powerKw), rack(2, 3, powerKw)]);
@@ -58,7 +60,10 @@ describe("two racks nose-to-tail", () => {
   });
 });
 
-/** The same hall with every tile's air set to one temperature. */
+/**
+ * The same hall with every tile's air set to one temperature. The 45 C cases
+ * set by hand a heat that enterprise racks cannot yet build up (#10).
+ */
 const soakedAt = (celsius: number, state: SimulationState): SimulationState => ({
   ...state,
   temperatures: state.temperatures.map(() => celsius),
@@ -115,6 +120,44 @@ test("a throttled rack recovers once its inlet cools", () => {
   );
   expect(computeShareAt(recovered, ...DOWNSTREAM)).toBe(1);
   expect(powerDrawAt(recovered, ...DOWNSTREAM)).toBe(90);
+});
+
+describe("a throttled rack that CRAHs are placed beside", () => {
+  /** Two tiles flanking the downstream inlet at (2, 2). */
+  const BESIDE = [[1, 2], [3, 2]] as const;
+  const PLACED_AT = 600;
+
+  // Draws far past a real rack, because of #10. One CRAH leaves the 120 kW pair
+  // short of full compute, which is the case where oscillating would show: at a
+  // share of 1 the response is flat and nothing could.
+  test.each([
+    { powerKw: 90, crahs: 2, recoversFully: true },
+    { powerKw: 120, crahs: 1, recoversFully: false },
+  ])(
+    "gets compute back and then holds it, at $powerKw kW with $crahs",
+    ({ powerKw, crahs, recoversFully }) => {
+      const events = BESIDE.slice(0, crahs).map(([x, y]) => ({
+        at: PLACED_AT,
+        type: "place" as const,
+        x,
+        y,
+        tile: { type: "crah" as const },
+      }));
+      const shares = history(2000, noseToTail(powerKw), createInputLog(1, events))
+        .map((state) => computeShareAt(state, ...DOWNSTREAM));
+      const before = shares[PLACED_AT]!;
+      const recovering = shares.slice(PLACED_AT);
+
+      expect(before).toBeLessThan(0.9);
+      const falls = recovering.filter((now, i) => i > 0 && now < recovering[i - 1]! - 1e-12);
+      expect(falls).toEqual([]);
+      const end = shares.at(-1)!;
+      expect(end).toBeGreaterThan(before + 0.1);
+      expect(end === 1).toBe(recoversFully);
+      const tail = shares.slice(-200);
+      expect(Math.max(...tail) - Math.min(...tail)).toBeLessThan(1e-3);
+    },
+  );
 });
 
 describe("an inlet temperature", () => {
@@ -181,9 +224,13 @@ describe("the inlet of a rack", () => {
 });
 
 /** Every state from the first tick to the `ticks`th. */
-const history = (ticks: number, start: SimulationState): SimulationState[] => {
+const history = (
+  ticks: number,
+  start: SimulationState,
+  inputs = log,
+): SimulationState[] => {
   const states = [start];
-  for (let i = 0; i < ticks; i += 1) states.push(tick(states[i]!, log));
+  for (let i = 0; i < ticks; i += 1) states.push(tick(states[i]!, inputs));
   return states;
 };
 
@@ -223,7 +270,7 @@ describe("throttling does not flap", () => {
 
   test("when a rack breathes the very tile it heats", () => {
     // Boxed on its inlet and exhaust sides, the rack's own draw lands on its own inlet: the
-    // tightest feedback the hall can make.
+    // tightest feedback the hall can make. 120 kW because of #10.
     const boxed = hall(3, 3, [
       rack(1, 1, 120),
       { x: 1, y: 0, tile: { type: "obstruction" } },
@@ -231,6 +278,17 @@ describe("throttling does not flap", () => {
     ]);
 
     expectSettled(boxed, 1, 1);
+  });
+
+  test("when a CRAH is working against the heat from the start", () => {
+    // 120 kW because of #10.
+    const cooled = hall(5, 5, [
+      rack(2, 1, 120),
+      rack(2, 3, 120),
+      { x: 1, y: 2, tile: { type: "crah" } },
+    ]);
+
+    expectSettled(cooled, ...DOWNSTREAM);
   });
 
   test("and the throttle state round-trips mid-run", () => {
