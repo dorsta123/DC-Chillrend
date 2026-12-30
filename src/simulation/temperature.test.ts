@@ -43,7 +43,7 @@ describe("the temperature field", () => {
     expect(JSON.parse(JSON.stringify(state))).toEqual(state);
   });
 
-  test("is unchanged by a tick that has no thermal behaviour yet", () => {
+  test("is unchanged by a tick when nothing has disturbed it", () => {
     const { state, log } = hall(8, 10);
     expect(tick(state, log).temperatures).toEqual(state.temperatures);
   });

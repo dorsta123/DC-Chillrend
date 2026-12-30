@@ -1,3 +1,4 @@
+import { diffuse, relaxTowardAmbient } from "./temperature.js";
 import type { InputLog, SimulationState } from "./types.js";
 
 /**
@@ -16,9 +17,10 @@ export const elapsedSeconds = (
  * input log: the same pair always yields the same next state, which is what
  * makes a recorded session replayable (ADR-0005).
  *
- * Today it only advances time. Each later behaviour - heat, diffusion, cooling,
- * throttling, power - is added here as one more step, in the order given by
- * `docs/DECISIONS.md` section 6.
+ * The steps run in the order given by `docs/DECISIONS.md` section 6. So far
+ * the field diffuses (step 3) and relaxes toward ambient (step 4); rack heat
+ * and CRAH cooling (steps 1 and 2) belong ahead of them, inlet temperature,
+ * throttling and power (steps 5 to 7) after.
  */
 export const tick = (state: SimulationState, log: InputLog): SimulationState => {
   if (log.seed !== state.seed) {
@@ -26,5 +28,7 @@ export const tick = (state: SimulationState, log: InputLog): SimulationState => 
       `this log has seed ${log.seed}, but the state was started with seed ${state.seed}`,
     );
   }
-  return { ...state, elapsedTicks: state.elapsedTicks + 1 };
+  const diffused = diffuse(state, state.tiles, state.temperatures);
+  const temperatures = relaxTowardAmbient(diffused);
+  return { ...state, temperatures, elapsedTicks: state.elapsedTicks + 1 };
 };
