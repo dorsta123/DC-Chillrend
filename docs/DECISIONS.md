@@ -168,8 +168,9 @@ ratio.
 GitHub Issues via the `gh` CLI, default triage labels, single-context domain
 docs, `CLAUDE.md` as the agent file. The repository is public, as it is part of the portfolio.
 
-`gh` is installed but not authenticated - `gh auth login` is required before any
-issue-tracker automation works.
+`gh` is authenticated as `dorsta123`. The five canonical triage labels exist in
+the repository; GitHub ships only `wontfix` of the five, so the other four were
+created.
 
 ## 10. Playtesting
 
