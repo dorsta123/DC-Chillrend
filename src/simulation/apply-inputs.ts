@@ -1,5 +1,6 @@
 import { tileIndex } from "./grid.js";
-import { placeOnHall } from "./placement.js";
+import { assertTickStamp } from "./input-log.js";
+import { assertOrientationIsReal, placeOnHall } from "./placement.js";
 import type { InputEvent, InputLog, SimulationState, Tile } from "./types.js";
 
 /** The hall's mutable working copy while one tick's inputs are applied. */
@@ -40,6 +41,7 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
           `cannot rotate (${event.x}, ${event.y}): it holds ${tile.type}, not a rack`,
         );
       }
+      assertOrientationIsReal(event.orientation);
       hall.tiles[index] = { ...tile, orientation: event.orientation };
       return;
     }
@@ -66,12 +68,18 @@ const applyEvent = (hall: Draft, event: InputEvent): void => {
  * The first stage of a tick: the player's inputs for this tick take effect, in
  * log order. The tick that advances `elapsedTicks` from N to N + 1 applies the
  * events stamped N, and no others, so each is applied exactly once.
+ *
+ * Every stamp in the log is checked, not only the ones due: a log built by hand
+ * or read back from storage may hold one that no tick would ever match.
  */
 export const applyInputs = (
   state: SimulationState,
   log: InputLog,
 ): SimulationState => {
-  const due = log.events.filter((event) => event.at === state.elapsedTicks);
+  const due = log.events.filter((event) => {
+    assertTickStamp(event.at);
+    return event.at === state.elapsedTicks;
+  });
   if (due.length === 0) return state;
 
   const hall = {

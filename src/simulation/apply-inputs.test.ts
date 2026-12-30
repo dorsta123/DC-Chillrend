@@ -8,7 +8,13 @@ import {
   tick,
   tileAt,
 } from "./index.js";
-import type { InputEvent, Placement, SimulationState, Tile } from "./index.js";
+import type {
+  InputEvent,
+  Orientation,
+  Placement,
+  SimulationState,
+  Tile,
+} from "./index.js";
 
 /** A 5x5 hall advanced by `ticks` under a log of `events`. */
 const run = (
@@ -237,6 +243,49 @@ describe("an event the hall cannot honour", () => {
     expect(() => run([event], 1, layout)).toThrow(RangeError);
   });
 });
+
+describe("an orientation that does not exist", () => {
+  // As it would arrive from a level or a log read back from JSON.
+  const bad = "up" as Orientation;
+  const size = { width: 5, height: 5 };
+
+  test("is refused in a starting layout", () => {
+    const tile: Tile = { type: "rack", orientation: bad };
+
+    expect(() =>
+      createSimulation({ ...size, placements: [{ x: 2, y: 2, tile }] }, createInputLog(1)),
+    ).toThrow(RangeError);
+  });
+
+  const place: InputEvent = { at: 3, type: "place", x: 2, y: 2, tile: { type: "rack", orientation: bad } };
+  const rotate: InputEvent = { at: 3, type: "rotate", x: 2, y: 2, orientation: bad };
+  const remove: InputEvent = { at: 3, type: "remove", x: 2, y: 2 };
+  const placed: readonly Placement[] = [{ x: 2, y: 2, tile: rack }];
+
+  test.each<[string, readonly InputEvent[], readonly Placement[]]>([
+    ["placing", [place], []],
+    ["rotating to it", [rotate], placed],
+    // The tile is gone by the time any heat would be added, which once hid it.
+    ["placing, then removing on the same tick", [place, remove], []],
+    ["rotating, then removing on the same tick", [rotate, remove], placed],
+  ])("fails on the tick it is stamped with when %s", (_, events, placements) => {
+    const log = createInputLog(1, events);
+    let state = createSimulation({ ...size, placements }, log);
+    for (let i = 0; i < 3; i += 1) state = tick(state, log);
+
+    expect(() => tick(state, log)).toThrow(RangeError);
+  });
+});
+
+test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+  "a tick refuses a log that skipped createInputLog with a stamp of %s",
+  (at) => {
+    const log = { seed: 1, events: [placeRack(at)] };
+    const state = createSimulation({ width: 5, height: 5 }, log);
+
+    expect(() => tick(state, log)).toThrow(RangeError);
+  },
+);
 
 test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
   "an event stamped %s, which no tick would ever run, is refused by the log",

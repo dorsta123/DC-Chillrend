@@ -146,6 +146,9 @@ export type InputEvent = PlaceEvent | RotateEvent | RemoveEvent;
 export interface InputLog {
   /** Explicit, so a replay is never at the mercy of an ambient random source. */
   readonly seed: number;
-  /** Non-decreasing in `at`. Guaranteed by `createInputLog`. */
+  /**
+   * Whole, non-negative ticks, non-decreasing. `createInputLog` and `replay`
+   * check both; `tick` refuses a bad stamp but takes the order as given.
+   */
   readonly events: readonly InputEvent[];
 }
