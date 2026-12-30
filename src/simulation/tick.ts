@@ -1,5 +1,6 @@
 import { addCrahCooling } from "./cooling.js";
 import { addRackHeat } from "./heat.js";
+import { accountPower } from "./power.js";
 import { diffuse, relaxTowardAmbient } from "./temperature.js";
 import { throttleRacks } from "./throttle.js";
 import type { InputLog, SimulationState } from "./types.js";
@@ -33,20 +34,22 @@ const withTemperatures = (
  * field spreads what is left, and only then does anything read a temperature.
  * Shuffling these lines changes the simulation.
  *
- * Steps still to come, each in its own ticket: applying the player's inputs
- * ahead of everything, and power accounting after throttling.
+ * Still to come, in its own ticket: applying the player's inputs ahead of
+ * everything.
  */
 const STEPS: readonly Step[] = [
   // 1. Each rack adds heat to its exhaust tile, scaled by current power draw
   (state) => withTemperatures(state, addRackHeat(state)),
   // 2. Each CRAH injects cold into nearby tiles, falling off with distance
-  (state) => withTemperatures(state, addCrahCooling(state)),
+  (state) => ({ ...state, ...addCrahCooling(state) }),
   // 3. Temperature diffuses toward the four-neighbour average
   (state) => withTemperatures(state, diffuse(state, state.tiles, state.temperatures)),
   // 4. Slow relaxation toward ambient
   (state) => withTemperatures(state, relaxTowardAmbient(state.temperatures)),
   // 5 and 6. Each rack reads its inlet, and one over threshold throttles
   (state) => ({ ...state, outputShares: throttleRacks(state) }),
+  // 7. Power is accounted: IT, then cooling and overhead on top, then PUE
+  (state) => ({ ...state, ...accountPower(state) }),
 ];
 
 /**
